@@ -27,3 +27,6 @@ Luźne powiązania (Loose Coupling): Klasa Przejazd nie musi wiedzieć jak wysł
 Dynamiczność: Pasażer subskrybuje tylko ten konkretny przejazd, na który się zapisał. Kiedy przejazd się odbędzie, subskrypcja jest usuwana.
 
 Zdarzenia asynchroniczne: Wzorzec Obserwator pozwala na natychmiastową reakcję systemu w tle, bez blokowania akcji wykonywanej przez kierowcę.
+
+**Diagram klas UML**
+![](UML/UML.png)
