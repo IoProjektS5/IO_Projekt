@@ -39,7 +39,12 @@
 |---|---|---|---|
 | 5. Administracja | Jako administrator może zarządzać użytkownikami i zgłoszeniami, aby dbać o bezpieczeństwo i przestrzeganie regulaminu. | Must Have | Admin może zablokować konto użytkownika łamiącego regulamin.<br>Admin może usunąć nieodpowiedni przejazd.<br>Admin widzi zgłoszenia od użytkowników. |
 
+ 6. System wyznaczania trasy
  
+ | Wymaganie | User story | Priorytet | Kryteria akceptacji |
+ |---|---|---|---|
+ | 6.1: Wyznaczanie trasy i harmonogramu | System na podstawie zewnętrznego API odbiera optymalną trasę i harmonogram na podstawie danej grupy. | Must Have | Po zamknięciu okien potwierdzeń bądź zmianu składu grupy, system wysyła lokalizację kierowcy, wszystkich pasażerów i uczelni docelowej do zewnętrznego API, które zwraca optymalną trasę i harmonogram przejazdu.<br>System aktualizuje trasę i harmonogram, tak by każdy członek grupy mógł ją wyświetlić. |
+
 
 **Wymagania niefunkcjonalne (NFRs)**
 
