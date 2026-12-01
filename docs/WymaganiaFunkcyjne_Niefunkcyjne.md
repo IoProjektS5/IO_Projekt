@@ -15,6 +15,7 @@
 | 2.2: Zarządzanie rezerwacjami | Jako kierowca może akceptować lub odrzucać prośby o rezerwację. | Must Have | System wyświetla listę oczekujących rezerwacji.<br>Kierowca może kliknąć "Akceptuj" lub "Odrzuć".<br>Pasażer otrzymuje natychmiastowe powiadomienie o decyzji kierowcy. |
 | 2.3: Edycja opublikowanego przejazdu | Jako kierowca może edytować szczegóły przejazdu  | Should Have | Jeśli przejazd ma pasażerów, system informuje ich o zmianach.<br>Zmiany są weryfikowane pod kątem poprawności. |
 | 2.4: Odwołanie przejazdu | Jako kierowca może odwołać przejazd w sytuacji awaryjnej, aby poinformować o tym fakcie zapisanych pasażerów.  | Must Have | Kierowca może odwołać przejazd z poziomu panelu <br>System automatycznie wysyła powiadomienia do wszystkich zapisanych pasażerów.  |
+| 2.5: Potwierdzanie obecności na dany dzień | Kierowca musi potwierdzić swoją obecność, aby pasażerowie wiedzieli, że przejazd odbędzie się zgodnie z harmonogramem. | Must Have | System wysyła przypomnienie do kierowcy o konieczności potwierdzenia obecności na dany dzień.<br>Kierowca potwierdza obecność minimalnie na 12 godzin przed planowanym przejazdem.<br>Brak potwierdzenia skutkuje automatycznym odwołaniem przejazdu i powiadomieniem pasażerów. |
 
 **3.** **Pasażer**
 
@@ -24,6 +25,7 @@
 | 3.2: Wyszukiwanie przejazdów | Jako pasażer może wyszukiwać przejazdy według trasy i godziny, aby znaleźć dogodne połączenie. | Must Have | Pasażer może filtrować przejazdy po dacie, godzinie (np. +/- 30 min) i trasie.<br>System wyświetla wyniki na mapie oraz w formie listy.<br>Jeśli brak wyników, system wyświetla komunikat i sugeruje zmianę filtrów. |
 | 3.3: Rezerwacja miejsca | Jako pasażer może zarezerwować miejsce w wybranym przejeździe, aby mieć pewność, że dojadę na zajęcia. | Must Have | Pasażer klika "Rezerwuj" na wybranym przejeździe.<br>System blokuje miejsce (tymczasowo) i wysyła powiadomienie do kierowcy.<br>Pasażer widzi status rezerwacji. |
 | 3.4: Anulowanie rezerwacji przez pasażera | Jako pasażer, chcę anulować swoją rezerwację, aby zwolnić miejsce, jeśli zmienią się moje plany. | Must Have | Pasażer może anulować rezerwację .<br>System zezwala na anulowanie tylko do określonego czasu przed startem. Po tym czasie wyświetla komunikat błędu.<br>System powiadamia kierowcę o zwolnieniu miejsca i przelicza nową trasę. |
+| 3.5: Potwierdzanie obecności na dany dzień | Pasażer musi potwierdzić swoją obecność, aby kierowca (oraz system tras) wiedział, jakie punkty odbiorów musi uwzględnić w trasie. | Must Have | System wysyła przypomnienie do pasażera o konieczności potwierdzenia obecności na dany dzień.<br>Pasażer potwierdza obecność minimalnie na 1 godzinę przed planowanym przejazdem.<br>Brak potwierdzenia skutkuje wykluczeniem pasażera w danym dniu z przejazdu i odpowiednim zaktualizowaniem trasy przez system. |
 
 4. Oceny Administracja
 
