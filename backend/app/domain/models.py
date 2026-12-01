@@ -127,31 +127,31 @@ class Ride(Subject):
 
     def _check_driver(self, driver: Driver) -> None:
         if self.driver != driver:
-            raise PermissionError("Only the assigned driver can perform this action.")
+            raise PermissionError("Tylko kierowca może wykonać tę czynność.")
 
     def _check_operation_allowed(self) -> None:
         if self.status != RideStatus.PLANNED:
-            raise ValueError(f"Operation not allowed if the ride is in {self.status.value} status.")
+            raise ValueError(f"Działanie niedozwolone, gdy przejazd ma status {self.status.value}.")
 
     def submit_reservation(self, passenger: Passenger) -> None:
         self._check_operation_allowed()
         if len(self.passengers) >= self.no_of_seats:
-            raise ValueError("No available seats left for this ride.")
+            raise ValueError("Brak dostępnych miejsc w tym przejeździe.")
         if passenger in self.pending_passengers or passenger in self.passengers:
-            raise ValueError("Passenger has already submitted a reservation or is already a member.")
+            raise ValueError("Pasażer już złożył rezerwację lub jest już członkiem tego przejazdu.")
 
         self.pending_passengers.append(passenger)
         if self.driver is not None:
             notification = Notification(
                 type=NotificationType.NEW_RESERVATION,
-                content=f"New reservation request from {passenger.name} (pickup location: {passenger.pickup_location})."
+                content=f"Nowa rezerwacja od {passenger.name} (miejsce odbioru: {passenger.pickup_location})."
             )
             self.driver.update(self, notification)
 
     def add_passenger(self, passenger: Passenger) -> None:
         self._check_operation_allowed()
         if len(self.passengers) >= self.no_of_seats:
-            raise ValueError("No available seats left for this ride.")
+            raise ValueError("Brak dostępnych miejsc w tym przejeździe.")
         if passenger not in self.passengers:
             self.passengers.append(passenger)
             self.add_observer(passenger)
@@ -160,7 +160,7 @@ class Ride(Subject):
 
             notification = Notification(
                 type=NotificationType.RESERVATION_ACCEPTED,
-                content=f"Your reservation request for ride {self.id} ({self.start_location} -> {self.target_university}) has been accepted."
+                content=f"Twoja rezerwacja na przejazd {self.id} ({self.start_location} -> {self.target_university}) została zaakceptowana."
             )
             passenger.update(self, notification)
             self.notify_observers(notification, excluded={self.driver, *self.passengers})
@@ -168,26 +168,26 @@ class Ride(Subject):
     def reject_reservation(self, passenger: Passenger) -> None:
         self._check_operation_allowed()
         if passenger not in self.pending_passengers:
-            raise ValueError("No pending reservation to reject from this passenger.")
+            raise ValueError("Brak oczekującej rezerwacji od tego pasażera.")
 
         self.pending_passengers.remove(passenger)
         notification = Notification(
             type=NotificationType.RESERVATION_REJECTED,
-            content=f"Your reservation request for ride {self.id} ({self.start_location} -> {self.target_university}) has been rejected."
+            content=f"Twoja rezerwacja na przejazd {self.id} ({self.start_location} -> {self.target_university}) została odrzucona."
         )
         passenger.update(self, notification)
 
     def remove_passenger(self, passenger: Passenger) -> None:
         self._check_operation_allowed()
         if passenger not in self.passengers:
-            raise ValueError("Passenger is not part of this ride.")
+            raise ValueError("Pasażer nie jest członkiem tego przejazdu.")
 
         self.passengers.remove(passenger)
         self.remove_observer(passenger)
 
         notification = Notification(
             type=NotificationType.PASSENGER_RESIGNED,
-            content=f"{passenger.name} has resigned from ride {self.id} ({self.start_location} -> {self.target_university})."
+            content=f"{passenger.name} zrezygnował z udziału w przejeździe {self.id} ({self.start_location} -> {self.target_university})."
         )
         self.notify_observers(notification, excluded={passenger})
 
@@ -204,12 +204,12 @@ class Ride(Subject):
         if "no_of_seats" in new_data:
             new_no_of_seats = new_data["no_of_seats"]
             if new_no_of_seats < len(self.passengers):
-                raise ValueError("Cannot reduce the number of seats below the current number of passengers.")
+                raise ValueError("Nie można zmniejszyć liczby miejsc poniżej aktualnej liczby pasażerów.")
             self.no_of_seats = new_no_of_seats
 
         notification = Notification(
             type=NotificationType.RIDE_EDITED,
-            content=f"Driver {driver.name} has edited ride details ({self.start_location} -> {self.target_university})."
+            content=f"Kierowca {driver.name} zmienił szczegóły przejazdu {self.id} ({self.start_location} -> {self.target_university})."
         )
         self.notify_observers(notification, excluded={driver})
 
@@ -221,6 +221,6 @@ class Ride(Subject):
 
         notification = Notification(
             type=NotificationType.RIDE_CANCELLED,
-            content=f"Driver {driver.name} has cancelled ride {self.id} ({self.start_location} -> {self.target_university})."
+            content=f"Kierowca {driver.name} anulował przejazd {self.id} ({self.start_location} -> {self.target_university})."
         )
         self.notify_observers(notification, excluded={driver})
