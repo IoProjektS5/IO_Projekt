@@ -135,7 +135,7 @@ class Ride(Subject):
 
     def submit_reservation(self, passenger: Passenger) -> None:
         self._check_operation_allowed()
-        if len(self.passengers) >= self.no_of_seats:
+        if len(self.passengers) + len(self.pending_passengers) >= self.no_of_seats:
             raise ValueError("Brak dostępnych miejsc w tym przejeździe.")
         if passenger in self.pending_passengers or passenger in self.passengers:
             raise ValueError("Pasażer już złożył rezerwację lub jest już członkiem tego przejazdu.")
@@ -150,7 +150,10 @@ class Ride(Subject):
 
     def add_passenger(self, passenger: Passenger) -> None:
         self._check_operation_allowed()
-        if len(self.passengers) >= self.no_of_seats:
+        reserved_seats = len(self.passengers) + len(self.pending_passengers)
+        if passenger in self.pending_passengers:
+            reserved_seats -= 1
+        if reserved_seats >= self.no_of_seats:
             raise ValueError("Brak dostępnych miejsc w tym przejeździe.")
         if passenger not in self.passengers:
             self.passengers.append(passenger)
@@ -158,12 +161,17 @@ class Ride(Subject):
             if passenger in self.pending_passengers:
                 self.pending_passengers.remove(passenger)
 
-            notification = Notification(
+            accepted_notification = Notification(
                 type=NotificationType.RESERVATION_ACCEPTED,
                 content=f"Twoja rezerwacja na przejazd {self.id} ({self.start_location} -> {self.target_university}) została zaakceptowana."
             )
-            passenger.update(self, notification)
-            self.notify_observers(notification, excluded={self.driver, *self.passengers})
+            passenger.update(self, accepted_notification)
+
+            accepted_observers_notification = Notification(
+                type=NotificationType.RESERVATION_ACCEPTED,
+                content=f"Rezerwacja pasażera {passenger.name} na przejazd {self.id} ({self.start_location} -> {self.target_university}) została zaakceptowana."
+            )
+            self.notify_observers(accepted_observers_notification, excluded={self.driver, passenger})
 
     def reject_reservation(self, passenger: Passenger) -> None:
         self._check_operation_allowed()
@@ -195,6 +203,13 @@ class Ride(Subject):
         self._check_driver(driver)
         self._check_operation_allowed()
 
+        if "no_of_seats" in new_data:
+            new_no_of_seats = new_data["no_of_seats"]
+            if new_no_of_seats <= 0:
+                raise ValueError("Liczba miejsc musi być większa od zera.")
+            if new_no_of_seats < len(self.passengers) + len(self.pending_passengers):
+                raise ValueError("Nie można zmniejszyć liczby miejsc poniżej liczby pasażerów i oczekujących rezerwacji.")
+
         if "start_location" in new_data:
             self.start_location = new_data["start_location"]
         if "target_university" in new_data:
@@ -202,9 +217,6 @@ class Ride(Subject):
         if "arrival_time" in new_data:
             self.arrival_time = new_data["arrival_time"]
         if "no_of_seats" in new_data:
-            new_no_of_seats = new_data["no_of_seats"]
-            if new_no_of_seats < len(self.passengers):
-                raise ValueError("Nie można zmniejszyć liczby miejsc poniżej aktualnej liczby pasażerów.")
             self.no_of_seats = new_no_of_seats
 
         notification = Notification(
