@@ -20,9 +20,10 @@
 
 | Wymaganie | User story | Priorytet | Kryteria akceptacji |
 |---|---|---|---|
-| 3.1: Wyszukiwanie przejazdów | Jako pasażer może wyszukiwać przejazdy według trasy i godziny, aby znaleźć dogodne połączenie. | Must Have | Pasażer może filtrować przejazdy po dacie, godzinie (np. +/- 30 min) i trasie.<br>System wyświetla wyniki na mapie oraz w formie listy.<br>Jeśli brak wyników, system wyświetla komunikat i sugeruje zmianę filtrów. |
-| 3.2: Rezerwacja miejsca | Jako pasażer może zarezerwować miejsce w wybranym przejeździe, aby mieć pewność, że dojadę na zajęcia. | Must Have | Pasażer klika "Rezerwuj" na wybranym przejeździe.<br>System blokuje miejsce (tymczasowo) i wysyła powiadomienie do kierowcy.<br>Pasażer widzi status rezerwacji. |
-| 3.3: Anulowanie rezerwacji przez pasażera | Jako pasażer, chcę anulować swoją rezerwację, aby zwolnić miejsce, jeśli zmienią się moje plany. | Must Have | Pasażer może anulować rezerwację .<br>System zezwala na anulowanie tylko do określonego czasu przed startem. Po tym czasie wyświetla komunikat błędu.<br>System powiadamia kierowcę o zwolnieniu miejsca i przelicza nową trasę. |
+| 3.1: Określenie lokalizacji | Pasażer określa w swoim profilu punkt, z którego będzie odbierany. | Must Have | Pasażer rejestrując się lub edytując swój profil wybiera współrzędne punktu na mapie, z którego będzie odbierany. Dołączając do grupy, ten punkt pokaże się kierowcy i będzie zawsze wysyłany jako punkt odbioru pasażera do systemu wyznaczania trasy.
+| 3.2: Wyszukiwanie przejazdów | Jako pasażer może wyszukiwać przejazdy według trasy i godziny, aby znaleźć dogodne połączenie. | Must Have | Pasażer może filtrować przejazdy po dacie, godzinie (np. +/- 30 min) i trasie.<br>System wyświetla wyniki na mapie oraz w formie listy.<br>Jeśli brak wyników, system wyświetla komunikat i sugeruje zmianę filtrów. |
+| 3.3: Rezerwacja miejsca | Jako pasażer może zarezerwować miejsce w wybranym przejeździe, aby mieć pewność, że dojadę na zajęcia. | Must Have | Pasażer klika "Rezerwuj" na wybranym przejeździe.<br>System blokuje miejsce (tymczasowo) i wysyła powiadomienie do kierowcy.<br>Pasażer widzi status rezerwacji. |
+| 3.4: Anulowanie rezerwacji przez pasażera | Jako pasażer, chcę anulować swoją rezerwację, aby zwolnić miejsce, jeśli zmienią się moje plany. | Must Have | Pasażer może anulować rezerwację .<br>System zezwala na anulowanie tylko do określonego czasu przed startem. Po tym czasie wyświetla komunikat błędu.<br>System powiadamia kierowcę o zwolnieniu miejsca i przelicza nową trasę. |
 
 4. Oceny Administracja
 
@@ -44,7 +45,7 @@
 
 | Obszar | Wymaganie |
 |---|---|
-| 1. Wydajność | System musi obsłużyć skokowy wzrost ruchu  bez utraty wydajności. |
+| 1. Wydajność | System musi obsłużyć skokowy wzrost ruchu - obsługa 100 żądań na sekundę w godzinach porannego szczytu (7:00-9:00) bez utraty wydajności - odpowiedź API poniżej 500 ms. |
 | 2. Bezpieczeństwo (Security) | Wszystkie dane przesyłane między klientem a serwerem muszą być szyfrowane. |
 |  | Weryfikacja e-maili musi opierać się na bezpiecznym mechanizmie tokenów. |
 | 3. Niezawodność i Dostępność | System wykonuje automatyczne kopie zapasowe (Backup) bazy danych. |
