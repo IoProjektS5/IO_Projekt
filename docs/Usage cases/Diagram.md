@@ -1,5 +1,5 @@
 # Diagram przypadków użycia
-![](Usage_Cases.drawio.png)
+![](Usage_Cases.png)
 
 # Logowanie użytkownika
 Opis: Pasażer loguje się do systemu, aby uzyskać dostęp.
