@@ -87,7 +87,7 @@ class Ride(Subject):
             id: int,
             start_location: str,
             target_university: str,
-            departure_time: datetime,
+            arrival_time: datetime,
             no_of_seats: int,
             driver: Driver
     ) -> None:
@@ -97,7 +97,7 @@ class Ride(Subject):
         self.id = id
         self.start_location = start_location
         self.target_university = target_university
-        self.departure_time = departure_time
+        self.arrival_time = arrival_time
         self.no_of_seats = no_of_seats
         self.status = RideStatus.PLANNED
         self.driver = driver
@@ -199,8 +199,8 @@ class Ride(Subject):
             self.start_location = new_data["start_location"]
         if "target_university" in new_data:
             self.target_university = new_data["target_university"]
-        if "departure_time" in new_data:
-            self.departure_time = new_data["departure_time"]
+        if "arrival_time" in new_data:
+            self.arrival_time = new_data["arrival_time"]
         if "no_of_seats" in new_data:
             new_no_of_seats = new_data["no_of_seats"]
             if new_no_of_seats < len(self.passengers):
