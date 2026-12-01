@@ -8,4 +8,6 @@ Każdy członek grupy musi przed określonym czasem przed optymalnym czasem wyja
 
 - Kierowca – student, który tworzy grupę, wybiera miejsce docelowe (uczelnię) oraz inne stałe parametry oraz nią zarządza
 - Pasażer – student, który wyszukuje i dołącza do grupy, mając zadeklarowane swoje miejsce oczekiwania na kierowcę
+- Administrator – osoba zarządzająca systemem, która blokuje konta użytkowników łamiących regulamin, usuwa nieodpowiednie przejazdy i przegląda zgłoszenia użytkowników
 - System wyznaczania tras – zewnętrzny system, który na podstawie lokalizacji kierowcy i pasażerów wyznacza poglądową trasę i określa godziny wyjazdu kierowcy, przybycia pasażerów na zadeklarowane miejsca oraz szacunkowy czas i długość trasy
+- Usługa e-mail – zewnętrzny system, który wysyła użytkownikom linki aktywacyjne oraz powiadomienia
