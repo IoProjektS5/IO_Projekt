@@ -13,3 +13,11 @@
 [Diagram architektury systemu](docs/C4/C4.png)
 
 [Stos technologiczny](docs/Stos%20technologiczny.md)
+
+## Pliki etapu 2
+
+[Uzasadnienie wyboru wzorca do rozwiązania problemu](docs/uzasadnienieWyboru.md)
+
+[Diagram klas UML fragmentu systemu](docs/UML/UML.png)
+
+[Demo działania fragmentu kodu zaimplementowanego zgodnie z diagramem UML](docs/UML/UML_demo.md) ([Kod źródłowy](backend/demo.py))
