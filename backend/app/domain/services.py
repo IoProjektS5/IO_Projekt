@@ -15,6 +15,20 @@ class RideSystem(RideService):
         self.rides: list[Ride] = []
         self.default_observers = default_observers or []
 
+    @staticmethod
+    def _validate_search_criteria(criteria: RideSearchCriteria) -> None:
+        if not criteria.pickup_location.strip() or not criteria.target_university.strip():
+            raise InvalidSearchCriteriaException("Pickup location and target university must be provided")
+
+    @staticmethod
+    def _matches_search_criteria(ride: Ride, criteria: RideSearchCriteria) -> bool:
+        target = criteria.target_university.strip().lower()
+        return (
+            ride.status == RideStatus.PLANNED
+            and ride.available_seats > 0
+            and ride.target_university.strip().lower() == target
+        )
+
     def _get_ride(self, ride: Ride) -> Ride:
         if ride not in self.rides:
             raise RideNotFoundException("Ride not found")
@@ -55,16 +69,12 @@ class RideSystem(RideService):
         target.remove_passenger(passenger)
 
     def search_rides(self, criteria: RideSearchCriteria) -> list[RideMatch]:
-        if not criteria.pickup_location.strip() or not criteria.target_university.strip():
-            raise InvalidSearchCriteriaException("Pickup location and target university must be provided")
+        self._validate_search_criteria(criteria)
 
-        target = criteria.target_university.strip().lower()
         matching_rides = [
             ride
             for ride in self.rides
-            if ride.status == RideStatus.PLANNED
-            and ride.target_university.strip().lower() == target
-            and len(ride.passengers) + len(ride.pending_passengers) < ride.no_of_seats
+            if self._matches_search_criteria(ride, criteria)
         ]
         matching_rides.sort(key=lambda ride: ride.arrival_time)
         return [RideMatch(ride=ride) for ride in matching_rides]
