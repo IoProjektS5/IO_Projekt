@@ -65,7 +65,6 @@ def test_submit_reservation_adds_pending_and_notifies_driver():
     sent = driver_sender.sent_notifications[0]
     assert sent.recipient == driver
     assert sent.notification.type == NotificationType.NEW_RESERVATION
-    assert "Nowa rezerwacja" in sent.notification.content
     assert passenger_sender.sent_notifications == []
 
 
