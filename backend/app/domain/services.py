@@ -53,8 +53,8 @@ class RideSystem(RideService):
             driver: Kierowca uprawniony do dodania (musi być właścicielem).
 
         Raises:
-            ValueError: Gdy przejazd już istnieje w systemie.
-            PermissionError: Gdy ``driver`` nie jest kierowcą przejazdu.
+            RideAlreadyExistsException: Gdy przejazd już istnieje w systemie.
+            UnauthorizedDriverException: Gdy ``driver`` nie jest kierowcą przejazdu.
 
         """
         if ride in self.rides:
@@ -75,9 +75,12 @@ class RideSystem(RideService):
             new_data: Słownik z nowymi wartościami pól.
 
         Raises:
-            ValueError: Gdy przejazd nie istnieje w systemie.
-            PermissionError: Gdy ``driver`` nie jest kierowcą przejazdu.
-
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            UnauthorizedDriverException: Gdy ``driver`` nie jest kierowcą przejazdu.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            InvalidSeatCountException: Gdy nowa liczba miejsc jest niedodatnia.
+            SeatsBelowReservationCountException: Gdy nowa liczba miejsc jest
+                mniejsza niż liczba zajętych i oczekujących miejsc.
         """
         target = self._get_ride(ride)
         target.edit_ride(driver, new_data)
@@ -90,8 +93,9 @@ class RideSystem(RideService):
             driver: Kierowca uprawniony do anulowania.
 
         Raises:
-            ValueError: Gdy przejazd nie istnieje w systemie.
-            PermissionError: Gdy ``driver`` nie jest kierowcą przejazdu.
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            UnauthorizedDriverException: Gdy ``driver`` nie jest kierowcą przejazdu.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
 
         """
         target = self._get_ride(ride)
@@ -105,9 +109,11 @@ class RideSystem(RideService):
             passenger: Pasażer składający rezerwację.
 
         Raises:
-            ValueError: Gdy przejazd nie istnieje w systemie lub
-                rezerwacja jest niedozwolona.
-
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            NoSeatsAvailableException: Gdy brak wolnych miejsc.
+            DuplicateReservationException: Gdy pasażer już złożył rezerwację
+                lub jest członkiem przejazdu.
         """
         target = self._get_ride(ride)
         target.submit_reservation(passenger)
@@ -120,8 +126,9 @@ class RideSystem(RideService):
             passenger: Pasażer, którego rezerwacja jest odrzucana.
 
         Raises:
-            ValueError: Gdy przejazd nie istnieje w systemie lub brak
-                oczekującej rezerwacji.
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            ReservationNotFoundException: Gdy pasażer nie ma oczekującej rezerwacji.
 
         """
         target = self._get_ride(ride)
@@ -135,8 +142,9 @@ class RideSystem(RideService):
             passenger: Pasażer do zaakceptowania.
 
         Raises:
-            ValueError: Gdy przejazd nie istnieje w systemie lub
-                akceptacja jest niedozwolona.
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            NoSeatsAvailableException: Gdy brak wolnych miejsc.
 
         """
         target = self._get_ride(ride)
@@ -150,8 +158,9 @@ class RideSystem(RideService):
             passenger: Pasażer do usunięcia.
 
         Raises:
-            ValueError: Gdy przejazd nie istnieje w systemie lub
-                pasażer nie jest członkiem przejazdu.
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            PassengerNotFoundException: Gdy pasażer nie jest członkiem przejazdu.
 
         """
         target = self._get_ride(ride)
