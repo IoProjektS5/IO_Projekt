@@ -1,3 +1,4 @@
+"""Warstwa domeny aplikacji. Zawiera definicje interfejsów, modeli, usług oraz wyjątków specyficznych dla logiki biznesowej systemu przejazdów."""
 from app.domain.interfaces import (
     NotificationSender,
     Observer,
