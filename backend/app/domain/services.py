@@ -5,6 +5,10 @@ from typing import Any
 
 from app.domain.interfaces import Observer, RideService
 from app.domain.models import Driver, Passenger, Ride
+from app.domain.exceptions import (
+    RideAlreadyExistsException,
+    RideNotFoundException
+)
 
 
 class RideSystem(RideService):
@@ -36,7 +40,7 @@ class RideSystem(RideService):
 
     def _get_ride(self, ride: Ride) -> Ride:
         if ride not in self.rides:
-            raise ValueError("Ride not found")
+            raise RideNotFoundException("Ride not found")
         return ride
 
     def add_ride(self, ride: Ride, driver: Driver) -> None:
@@ -54,7 +58,7 @@ class RideSystem(RideService):
 
         """
         if ride in self.rides:
-            raise ValueError("Ride already exists")
+            raise RideAlreadyExistsException("Ride already exists")
         ride._check_driver(driver)
 
         for observer in self.default_observers:

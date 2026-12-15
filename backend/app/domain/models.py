@@ -17,6 +17,16 @@ from app.domain.interfaces import (
     NotificationSender,
     RoutePlanner,
 )
+from app.domain.exceptions import (
+    InvalidSeatCountException,
+    PassengerNotFoundException,
+    ReservationNotFoundException,
+    RideNotModifiableException,
+    SeatsBelowReservationCountException,
+    UnauthorizedDriverException,
+    NoSeatsAvailableException,
+    DuplicateReservationException
+)
 
 
 class RideStatus(Enum):
@@ -227,11 +237,11 @@ class Ride(Subject):
             driver: Kierowca przejazdu (rejestrowany jako obserwator).
 
         Raises:
-            ValueError: Gdy ``no_of_seats`` nie jest dodatnie.
+            InvalidSeatCountException: Gdy ``no_of_seats`` nie jest dodatnie.
 
         """
         if no_of_seats <= 0:
-            raise ValueError("Number of seats must be greater than zero.")
+            raise InvalidSeatCountException("Number of seats must be greater than zero.")
 
         self.id = id
         self.start_location = start_location
@@ -289,11 +299,11 @@ class Ride(Subject):
 
     def _check_driver(self, driver: Driver) -> None:
         if self.driver != driver:
-            raise PermissionError("Tylko kierowca może wykonać tę czynność.")
+            raise UnauthorizedDriverException("Tylko kierowca może wykonać tę czynność.")
 
     def _check_operation_allowed(self) -> None:
         if self.status != RideStatus.PLANNED:
-            raise ValueError(
+            raise RideNotModifiableException(
                 f"Działanie niedozwolone, gdy przejazd ma status {self.status.value}."
             )
 
@@ -308,18 +318,19 @@ class Ride(Subject):
             passenger: Pasażer składający rezerwację.
 
         Raises:
-            ValueError: Gdy przejazd nie ma statusu ``PLANNED``, brak
-                wolnych miejsc albo pasażer już złożył rezerwację lub
-                jest członkiem przejazdu.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            NoSeatsAvailableException: Gdy brak wolnych miejsc.
+            DuplicateReservationException: Gdy pasażer już złożył rezerwację
+                lub jest członkiem przejazdu.
 
         """
         self._check_operation_allowed()
         if len(self.passengers) + len(self.pending_passengers) >= self.no_of_seats:
-            raise ValueError("Brak dostępnych miejsc w tym przejeździe.")
+            raise NoSeatsAvailableException("Brak dostępnych miejsc w tym przejeździe.")
         if passenger in self.pending_passengers or passenger in self.passengers:
-            raise ValueError(
+            raise DuplicateReservationException(
                 "Pasażer już złożył rezerwację lub jest już członkiem tego przejazdu."
-            )
+                )
 
         self.pending_passengers.append(passenger)
         if self.driver is not None:
@@ -343,8 +354,8 @@ class Ride(Subject):
             passenger: Pasażer do zaakceptowania.
 
         Raises:
-            ValueError: Gdy przejazd nie ma statusu ``PLANNED`` lub
-                brak wolnych miejsc.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            NoSeatsAvailableException: Gdy brak wolnych miejsc.
 
         """
         self._check_operation_allowed()
@@ -352,7 +363,7 @@ class Ride(Subject):
         if passenger in self.pending_passengers:
             reserved_seats -= 1
         if reserved_seats >= self.no_of_seats:
-            raise ValueError("Brak dostępnych miejsc w tym przejeździe.")
+            raise NoSeatsAvailableException("Brak dostępnych miejsc w tym przejeździe.")
         if passenger not in self.passengers:
             self.passengers.append(passenger)
             self.add_observer(passenger)
@@ -389,13 +400,12 @@ class Ride(Subject):
             passenger: Pasażer, którego rezerwacja jest odrzucana.
 
         Raises:
-            ValueError: Gdy przejazd nie ma statusu ``PLANNED`` lub
-                pasażer nie ma oczekującej rezerwacji.
-
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            ReservationNotFoundException: Gdy pasażer nie ma oczekującej rezerwacji.
         """
         self._check_operation_allowed()
         if passenger not in self.pending_passengers:
-            raise ValueError("Brak oczekującej rezerwacji od tego pasażera.")
+            raise ReservationNotFoundException("Brak oczekującej rezerwacji od tego pasażera.")
 
         self.pending_passengers.remove(passenger)
         notification = Notification(
@@ -418,13 +428,13 @@ class Ride(Subject):
             passenger: Pasażer do usunięcia.
 
         Raises:
-            ValueError: Gdy przejazd nie ma statusu ``PLANNED`` lub
-                pasażer nie jest członkiem przejazdu.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            PassengerNotFoundException: Gdy pasażer nie jest członkiem przejazdu.
 
         """
         self._check_operation_allowed()
         if passenger not in self.passengers:
-            raise ValueError("Pasażer nie jest członkiem tego przejazdu.")
+            raise PassengerNotFoundException("Pasażer nie jest członkiem tego przejazdu.")
 
         self.passengers.remove(passenger)
         self.remove_observer(passenger)
@@ -449,10 +459,11 @@ class Ride(Subject):
                 ``no_of_seats``.
 
         Raises:
-            PermissionError: Gdy ``driver`` nie jest kierowcą przejazdu.
-            ValueError: Gdy przejazd nie ma statusu ``PLANNED``, liczba
-                miejsc jest niedodatnia albo mniejsza niż liczba już
-                zajętych/oczekujących miejsc.
+            UnauthorizedDriverException: Gdy ``driver`` nie jest kierowcą przejazdu.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            InvalidSeatCountException: Gdy nowa liczba miejsc jest niedodatnia.
+            SeatsBelowReservationCountException: Gdy nowa liczba miejsc jest
+                mniejsza niż liczba zajętych i oczekujących miejsc.
 
         """
         self._check_driver(driver)
@@ -461,10 +472,10 @@ class Ride(Subject):
         if "no_of_seats" in new_data:
             new_no_of_seats = new_data["no_of_seats"]
             if new_no_of_seats <= 0:
-                raise ValueError("Liczba miejsc musi być większa od zera.")
+                raise InvalidSeatCountException("Liczba miejsc musi być większa od zera.")
             if new_no_of_seats < len(self.passengers) + len(self.pending_passengers):
-                raise ValueError(
-                    "Nie można zmniejszyć liczby miejsc poniżej liczby pasażerów "
+                raise SeatsBelowReservationCountException(
+                    "Nie można zmniejszyć liczby miejsc poniżej liczby pasażerów " 
                     "i oczekujących rezerwacji."
                 )
 
@@ -497,8 +508,8 @@ class Ride(Subject):
             driver: Kierowca uprawniony do anulowania (musi być właścicielem).
 
         Raises:
-            PermissionError: Gdy ``driver`` nie jest kierowcą przejazdu.
-            ValueError: Gdy przejazd nie ma statusu ``PLANNED``.
+            UnauthorizedDriverException: Gdy ``driver`` nie jest kierowcą przejazdu.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
 
         """
         self._check_driver(driver)

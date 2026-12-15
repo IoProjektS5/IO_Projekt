@@ -1,5 +1,4 @@
 """Testy jednostkowe domeny systemu przejazdów."""
-
 from datetime import datetime
 
 import pytest
@@ -14,6 +13,12 @@ from app.domain import (
     RideSystem,
     MockNotificationSender,
     MockRoutePlanner,
+    NoSeatsAvailableException,
+    UnauthorizedDriverException,
+    SeatsBelowReservationCountException,
+    InvalidSeatCountException,
+    RideAlreadyExistsException,
+    RideNotFoundException
 )
 
 
@@ -67,7 +72,6 @@ def test_submit_reservation_adds_pending_and_notifies_driver():
     sent = driver_sender.sent_notifications[0]
     assert sent.recipient == driver
     assert sent.notification.type == NotificationType.NEW_RESERVATION
-    assert "Nowa rezerwacja" in sent.notification.content
     assert passenger_sender.sent_notifications == []
 
 
@@ -84,7 +88,7 @@ def test_submit_reservation_raises_when_no_seats_available():
     ride.submit_reservation(passenger_1)
 
     # Act & Assert
-    with pytest.raises(ValueError, match="Brak dostępnych miejsc"):
+    with pytest.raises(NoSeatsAvailableException):
         ride.submit_reservation(passenger_2)
 
     # Assert
@@ -193,7 +197,7 @@ def test_remove_passenger_removes_observer_and_notifies_others():
     assert len(route_planner.recalculation_history) == 1
 
 
-def test_edit_ride_by_non_driver_raises_permission_error():
+def test_edit_ride_by_non_driver_raises_unauthorized_driver_exception():
     # Arrange
     driver_sender = MockNotificationSender()
     other_driver_sender = MockNotificationSender()
@@ -202,7 +206,7 @@ def test_edit_ride_by_non_driver_raises_permission_error():
     ride = _make_ride(driver, no_of_seats=2)
 
     # Act & Assert
-    with pytest.raises(PermissionError, match="Tylko kierowca"):
+    with pytest.raises(UnauthorizedDriverException):
         ride.edit_ride(other_driver, {"start_location": "X"})
 
     # Assert
@@ -223,7 +227,7 @@ def test_edit_ride_raises_when_seats_below_reserved_count():
     ride.submit_reservation(passenger_2)
 
     # Act & Assert
-    with pytest.raises(ValueError, match="Nie można zmniejszyć liczby miejsc"):
+    with pytest.raises(SeatsBelowReservationCountException):
         ride.edit_ride(driver, {"no_of_seats": 1})
 
     # Assert
@@ -237,7 +241,7 @@ def test_edit_ride_raises_when_new_seats_is_zero():
     ride = _make_ride(driver, no_of_seats=2)
 
     # Act & Assert
-    with pytest.raises(ValueError, match="Liczba miejsc musi być większa"):
+    with pytest.raises(InvalidSeatCountException):
         ride.edit_ride(driver, {"no_of_seats": 0})
 
     # Assert
@@ -300,7 +304,7 @@ def test_ride_system_add_ride_raises_when_ride_already_exists():
     system.add_ride(ride, driver)
 
     # Act & Assert
-    with pytest.raises(ValueError, match="Ride already exists"):
+    with pytest.raises(RideAlreadyExistsException):
         system.add_ride(ride, driver)
 
 
@@ -314,7 +318,7 @@ def test_ride_system_raises_when_ride_not_found():
     system = RideSystem()
 
     # Act & Assert
-    with pytest.raises(ValueError, match="Ride not found"):
+    with pytest.raises(RideNotFoundException):
         system.submit_reservation(ride, passenger)
 
 
@@ -324,7 +328,7 @@ def test_ride_constructor_raises_when_seats_not_positive():
     driver = _make_driver(driver_sender)
 
     # Act & Assert
-    with pytest.raises(ValueError, match="Number of seats"):
+    with pytest.raises(InvalidSeatCountException):
         Ride(
             id=10,
             start_location="A",

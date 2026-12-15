@@ -20,6 +20,19 @@ from app.domain.models import (
 )
 from app.domain.services import RideSystem
 from app.domain.mocks import MockNotificationSender, MockRoutePlanner, SentNotification
+from app.domain.exceptions import (
+    DomainException,
+    InvalidSeatCountException,
+    SeatsBelowReservationCountException,
+    UnauthorizedDriverException,
+    RideNotModifiableException,
+    NoSeatsAvailableException,
+    DuplicateReservationException,
+    ReservationNotFoundException,
+    PassengerNotFoundException,
+    RideNotFoundException,
+    RideAlreadyExistsException
+)
 
 __all__ = [
     "Observer",
@@ -38,4 +51,15 @@ __all__ = [
     "MockNotificationSender",
     "MockRoutePlanner",
     "SentNotification",
+    "DomainException",
+    "InvalidSeatCountException",
+    "SeatsBelowReservationCountException",
+    "UnauthorizedDriverException",
+    "RideNotModifiableException",
+    "NoSeatsAvailableException",
+    "DuplicateReservationException",
+    "ReservationNotFoundException",
+    "PassengerNotFoundException",
+    "RideNotFoundException",
+    "RideAlreadyExistsException"
 ]
