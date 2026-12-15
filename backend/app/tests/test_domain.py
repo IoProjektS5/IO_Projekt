@@ -1,3 +1,5 @@
+"""Testy jednostkowe domeny systemu przejazdów."""
+
 from datetime import datetime
 
 import pytest

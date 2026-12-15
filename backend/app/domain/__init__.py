@@ -1,3 +1,7 @@
+"""Pakiet domenowy systemu przejazdów.
+
+Re-eksportuje publiczne interfejsy, modele, serwis i mocki domeny.
+"""
 from app.domain.interfaces import (
     NotificationSender,
     Observer,
