@@ -42,6 +42,15 @@ class Notification:
     content: str
     timestamp: datetime = field(default_factory=datetime.now)
 
+@dataclass(frozen=True)
+class RideSearchCriteria:
+    pickup_location: str
+    target_university: str
+
+@dataclass(frozen=True)
+class RideMatch:
+    ride: Ride
+
 @dataclass
 class Driver(Observer):
     id: int

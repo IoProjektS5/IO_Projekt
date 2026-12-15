@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from app.domain.models import Driver, Passenger, Notification, Ride
+    from app.domain.models import Driver, Passenger, Notification, Ride, RideMatch, RideSearchCriteria
 
 class Observer(ABC):
     @abstractmethod
@@ -61,4 +61,8 @@ class RideService(ABC):
 
     @abstractmethod
     def reject_reservation(self, ride: Ride, passenger: Passenger) -> None:
+        pass
+
+    @abstractmethod
+    def search_rides(self, criteria: RideSearchCriteria) -> list[RideMatch]:
         pass

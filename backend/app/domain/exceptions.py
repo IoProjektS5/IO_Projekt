@@ -30,3 +30,6 @@ class RideNotFoundException(DomainException):
 
 class RideAlreadyExistsException(DomainException):
     pass
+
+class InvalidSearchCriteriaException(DomainException):
+    pass
