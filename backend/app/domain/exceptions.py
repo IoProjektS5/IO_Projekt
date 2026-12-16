@@ -1,34 +1,52 @@
+"""Wyjątki domenowe systemu przejazdów.
+
+Wszystkie dziedziczą po :class:`DomainException`, co pozwala warstwie
+aplikacyjnej łapać je jednym ``except DomainException``.
+"""
+
+
 class DomainException(Exception):
-    pass
+    """Bazowy wyjątek domenowy systemu przejazdów."""
+
 
 class InvalidSeatCountException(DomainException):
-    pass
+    """Liczba miejsc jest niedodatnia lub nieprawidłowa."""
+
 
 class SeatsBelowReservationCountException(DomainException):
-    pass
+    """Nowa liczba miejsc jest mniejsza niż liczba zajętych i oczekujących miejsc."""
+
 
 class UnauthorizedDriverException(DomainException):
-    pass
+    """Operację próbuje wykonać osoba, która nie jest kierowcą przejazdu."""
+
 
 class RideNotModifiableException(DomainException):
-    pass
+    """Operacja niedozwolona, gdy przejazd nie ma statusu ``PLANNED``."""
+
 
 class NoSeatsAvailableException(DomainException):
-    pass
+    """Brak wolnych miejsc w przejeździe."""
+
 
 class DuplicateReservationException(DomainException):
-    pass
+    """Pasażer już złożył rezerwację lub jest członkiem przejazdu."""
+
 
 class ReservationNotFoundException(DomainException):
-    pass
+    """Brak oczekującej rezerwacji od wskazanego pasażera."""
+
 
 class PassengerNotFoundException(DomainException):
-    pass
+    """Pasażer nie jest członkiem tego przejazdu."""
+
 
 class RideNotFoundException(DomainException):
-    pass
+    """Przejazd nie istnieje w systemie."""
+
 
 class RideAlreadyExistsException(DomainException):
+    """Przejazd o podanym identyfikatorze już istnieje w systemie."""
     pass
 
 class InvalidSearchCriteriaException(DomainException):
