@@ -25,7 +25,7 @@ class Observer(ABC):
 
         Args:
             ride: Przejazd, którego dotyczy powiadomienie.
-            notification: Treść i typ powiadomienia.
+            notification: Obiekt powiadomienia zawierający informacje o zmianie stanu przejazdu.
 
         """
         pass
@@ -75,8 +75,7 @@ class Subject(ABC):
 
 
 class NotificationSender(ABC):
-    """Interfejs wysyłania powiadomień do odbiorcy."""
-
+    """Interfejs wysyłacza powiadomień. Implementacje tego interfejsu są odpowiedzialne za wysyłanie powiadomień do odbiorców."""
     @abstractmethod
     def send_notification(
         self,
@@ -93,9 +92,9 @@ class NotificationSender(ABC):
         pass
 
 
-class RoutePlanner(ABC):
-    """Interfejs planowania trasy przejazdu."""
 
+class RoutePlanner(ABC):
+    """Interfejs planisty tras. Implementacje tego interfejsu są odpowiedzialne za obliczanie tras przejazdów."""
     @abstractmethod
     def calculate_route(self, ride: Ride) -> dict[str, Any]:
         """Oblicza trasę dla podanego przejazdu.
@@ -111,9 +110,9 @@ class RoutePlanner(ABC):
         pass
 
 
-class RideService(ABC):
-    """Interfejs operacji zarządzania przejazdami."""
 
+class RideService(ABC):
+    """Interfejs serwisu przejazdów. Implementacje tego interfejsu są odpowiedzialne za zarządzanie przejazdami, rezerwacjami i wyszukiwaniem przejazdów."""
     @abstractmethod
     def add_ride(self, ride: Ride, driver: Driver) -> None:
         """Dodaje przejazd do systemu.
@@ -194,4 +193,12 @@ class RideService(ABC):
 
     @abstractmethod
     def search_rides(self, criteria: RideSearchCriteria) -> list[RideMatch]:
+        """Wyszukuje przejazdy w systemie na podstawie określonych kryteriów wyszukiwania.
+
+        Args:
+            criteria: Obiekt zawierający kryteria wyszukiwania przejazdów.
+
+        Returns:
+            Lista obiektów RideMatch, które spełniają kryteria wyszukiwania.
+        """
         pass

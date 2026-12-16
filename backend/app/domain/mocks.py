@@ -1,4 +1,6 @@
-"""Mocki implementacji interfejsów domenowych na potrzeby testów."""
+"""Moduł zawierający klasy mocków dla interfejsów NotificationSender i RoutePlanner.
+Klasy te są używane w testach jednostkowych oraz demo do symulowania zachowania systemu powiadomień i planowania tras przejazdów."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -35,7 +37,7 @@ class MockNotificationSender(NotificationSender):
     """
 
     def __init__(self) -> None:
-        """Inicjalizuje pustą listę wysłanych powiadomień."""
+        """Inicjalizuje instancję MockNotificationSender. Tworzy pustą listę sent_notifications, która będzie przechowywać wysłane powiadomienia."""
         self.sent_notifications: list[SentNotification] = []
 
     def send_notification(

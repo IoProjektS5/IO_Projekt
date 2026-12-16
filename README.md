@@ -21,3 +21,7 @@
 [Diagram klas UML fragmentu systemu](docs/UML/UML.png)
 
 [Demo działania fragmentu kodu zaimplementowanego zgodnie z diagramem UML](docs/UML/UML_demo.md) ([Kod źródłowy](backend/demo.py))
+
+## Pliki etapu 3
+
+[Wygenerowana dokumentacja z komentarzy publicznych klas i metod](docs/Dokumentacja-klas-i-metod/index.html)

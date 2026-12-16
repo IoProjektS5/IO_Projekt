@@ -182,6 +182,17 @@ class RideSystem(RideService):
         target.remove_passenger(passenger)
 
     def search_rides(self, criteria: RideSearchCriteria) -> list[RideMatch]:
+        """Wyszukuje przejazdy w systemie na podstawie określonych kryteriów wyszukiwania.
+
+        Args:
+            criteria: Obiekt zawierający kryteria wyszukiwania przejazdów.
+
+        Returns:
+            Lista obiektów RideMatch, które spełniają kryteria wyszukiwania.
+
+        Raises:
+            InvalidSearchCriteriaException: Jeśli kryteria wyszukiwania są nieprawidłowe (np. brak lokalizacji odbioru lub uniwersytetu docelowego).
+        """
         self._validate_search_criteria(criteria)
 
         matching_rides = [

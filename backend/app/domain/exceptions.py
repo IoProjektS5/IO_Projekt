@@ -6,8 +6,8 @@ aplikacyjnej łapać je jednym ``except DomainException``.
 
 
 class DomainException(Exception):
-    """Bazowy wyjątek domenowy systemu przejazdów."""
-
+    """Klasa bazowa dla wszystkich wyjątków dotyczących domeny aplikacji."""
+    pass
 
 class InvalidSeatCountException(DomainException):
     """Liczba miejsc jest niedodatnia lub nieprawidłowa."""
@@ -50,4 +50,5 @@ class RideAlreadyExistsException(DomainException):
     pass
 
 class InvalidSearchCriteriaException(DomainException):
+    """Wyjątek zgłaszany, gdy kryteria wyszukiwania przejazdów są nieprawidłowe (np. brak lokalizacji odbioru lub uniwersytetu docelowego)."""
     pass

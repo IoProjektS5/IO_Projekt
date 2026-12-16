@@ -82,11 +82,13 @@ class Notification:
 
 @dataclass(frozen=True)
 class RideSearchCriteria:
+    """Klasa reprezentująca kryteria wyszukiwania przejazdów w systemie. Zawiera informacje o lokalizacji odbioru oraz uczelni docelowej."""
     pickup_location: str
     target_university: str
 
 @dataclass(frozen=True)
 class RideMatch:
+    """Klasa reprezentująca wynik wyszukiwania przejazdu w systemie."""
     ride: Ride
 
 @dataclass
@@ -112,12 +114,11 @@ class Driver(Observer):
     notification_sender: NotificationSender
 
     def update(self, ride: Ride, notification: Notification) -> None:
-        """Odbiera powiadomienie i przekazuje je do wysyłki.
-
+        """Metoda wywoływana, gdy obserwowany obiekt (przejazd) zmienia swój stan. Kierowca otrzymuje powiadomienie o zmianie stanu przejazdu.
+        
         Args:
-            ride: Przejazd, którego dotyczy powiadomienie.
-            notification: Treść powiadomienia.
-
+            ride: Obiekt przejazdu, którego stan uległ zmianie.
+            notification: Obiekt powiadomienia, które ma zostać wysłane.
         """
         self.notification_sender.send_notification(self, notification)
 
@@ -150,12 +151,11 @@ class Passenger(Observer):
     notification_sender: NotificationSender
 
     def update(self, ride: Ride, notification: Notification) -> None:
-        """Odbiera powiadomienie i przekazuje je do wysyłki.
-
+        """Metoda wywoływana, gdy obserwowany obiekt (przejazd) zmienia swój stan. Pasażer otrzymuje powiadomienie o zmianie stanu przejazdu.
+        
         Args:
-            ride: Przejazd, którego dotyczy powiadomienie.
-            notification: Treść powiadomienia.
-
+            ride: Obiekt przejazdu, którego stan uległ zmianie.
+            notification: Obiekt powiadomienia, które ma zostać wysłane.
         """
         self.notification_sender.send_notification(self, notification)
 
@@ -269,10 +269,12 @@ class Ride(Subject):
 
     @property
     def reserved_seats(self) -> int:
+        """Zwraca liczbę zarezerwowanych miejsc w przejeździe, uwzględniając zarówno pasażerów, którzy już dołączyli do przejazdu, jak i tych, którzy mają oczekujące rezerwacje."""
         return len(self.passengers) + len(self.pending_passengers)
 
     @property
     def available_seats(self) -> int:
+        """Zwraca liczbę dostępnych miejsc w przejeździe, obliczoną jako różnicę między całkowitą liczbą miejsc a liczbą zarezerwowanych miejsc."""
         return self.no_of_seats - self.reserved_seats
 
     def add_observer(self, observer: Observer) -> None:
