@@ -80,6 +80,14 @@ class Notification:
     content: str
     timestamp: datetime = field(default_factory=datetime.now)
 
+@dataclass(frozen=True)
+class RideSearchCriteria:
+    pickup_location: str
+    target_university: str
+
+@dataclass(frozen=True)
+class RideMatch:
+    ride: Ride
 
 @dataclass
 class Driver(Observer):
@@ -259,6 +267,14 @@ class Ride(Subject):
         if driver is not None:
             self.add_observer(driver)
 
+    @property
+    def reserved_seats(self) -> int:
+        return len(self.passengers) + len(self.pending_passengers)
+
+    @property
+    def available_seats(self) -> int:
+        return self.no_of_seats - self.reserved_seats
+
     def add_observer(self, observer: Observer) -> None:
         """Rejestruje obserwatora (bez duplikatów).
 
@@ -325,7 +341,7 @@ class Ride(Subject):
 
         """
         self._check_operation_allowed()
-        if len(self.passengers) + len(self.pending_passengers) >= self.no_of_seats:
+        if self.available_seats <= 0:
             raise NoSeatsAvailableException("Brak dostępnych miejsc w tym przejeździe.")
         if passenger in self.pending_passengers or passenger in self.passengers:
             raise DuplicateReservationException(
@@ -359,10 +375,10 @@ class Ride(Subject):
 
         """
         self._check_operation_allowed()
-        reserved_seats = len(self.passengers) + len(self.pending_passengers)
+        effective_reserved_seats = self.reserved_seats
         if passenger in self.pending_passengers:
-            reserved_seats -= 1
-        if reserved_seats >= self.no_of_seats:
+            effective_reserved_seats -= 1
+        if effective_reserved_seats >= self.no_of_seats:
             raise NoSeatsAvailableException("Brak dostępnych miejsc w tym przejeździe.")
         if passenger not in self.passengers:
             self.passengers.append(passenger)
@@ -473,11 +489,8 @@ class Ride(Subject):
             new_no_of_seats = new_data["no_of_seats"]
             if new_no_of_seats <= 0:
                 raise InvalidSeatCountException("Liczba miejsc musi być większa od zera.")
-            if new_no_of_seats < len(self.passengers) + len(self.pending_passengers):
-                raise SeatsBelowReservationCountException(
-                    "Nie można zmniejszyć liczby miejsc poniżej liczby pasażerów " 
-                    "i oczekujących rezerwacji."
-                )
+            if new_no_of_seats < self.reserved_seats:
+                raise SeatsBelowReservationCountException("Nie można zmniejszyć liczby miejsc poniżej liczby pasażerów i oczekujących rezerwacji.")
 
         if "start_location" in new_data:
             self.start_location = new_data["start_location"]

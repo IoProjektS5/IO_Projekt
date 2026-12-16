@@ -47,3 +47,7 @@ class RideNotFoundException(DomainException):
 
 class RideAlreadyExistsException(DomainException):
     """Przejazd o podanym identyfikatorze już istnieje w systemie."""
+    pass
+
+class InvalidSearchCriteriaException(DomainException):
+    pass

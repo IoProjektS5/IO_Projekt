@@ -9,7 +9,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from app.domain.models import Driver, Passenger, Notification, Ride
+    from app.domain.models import Driver, Passenger, Notification, Ride, RideMatch, RideSearchCriteria
 
 
 class Observer(ABC):
@@ -190,4 +190,8 @@ class RideService(ABC):
             passenger: Pasażer, którego rezerwacja jest odrzucana.
 
         """
+        pass
+
+    @abstractmethod
+    def search_rides(self, criteria: RideSearchCriteria) -> list[RideMatch]:
         pass

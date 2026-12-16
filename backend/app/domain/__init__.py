@@ -16,7 +16,9 @@ from app.domain.models import (
     Passenger,
     Ride,
     RideStatus,
-    RouteUpdater
+    RouteUpdater,
+    RideMatch,
+    RideSearchCriteria
 )
 from app.domain.services import RideSystem
 from app.domain.mocks import MockNotificationSender, MockRoutePlanner, SentNotification
@@ -31,7 +33,8 @@ from app.domain.exceptions import (
     ReservationNotFoundException,
     PassengerNotFoundException,
     RideNotFoundException,
-    RideAlreadyExistsException
+    RideAlreadyExistsException,
+    InvalidSearchCriteriaException
 )
 
 __all__ = [
@@ -61,5 +64,8 @@ __all__ = [
     "ReservationNotFoundException",
     "PassengerNotFoundException",
     "RideNotFoundException",
-    "RideAlreadyExistsException"
+    "RideAlreadyExistsException",
+    "InvalidSearchCriteriaException",
+    "RideMatch",
+    "RideSearchCriteria"
 ]
