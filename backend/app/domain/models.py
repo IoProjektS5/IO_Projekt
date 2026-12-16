@@ -1,5 +1,9 @@
-"""Główne modele domenowe dla systemu zarządzania przejazdami w aplikacji. Zawiera definicje klas reprezentujących przejazdy, kierowców, pasażerów, powiadomienia oraz kryteria wyszukiwania przejazdów."""
+"""Modele domenowe systemu przejazdów.
 
+Zawiera enumeracje statusów i typów powiadomień, klasy reprezentujące
+kierowcę, pasażera, powiadomienie, aktualizator trasy oraz przejazd
+(będący podmiotem w wzorcu Observer).
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -11,7 +15,7 @@ from app.domain.interfaces import (
     Observer,
     Subject,
     NotificationSender,
-    RoutePlanner
+    RoutePlanner,
 )
 from app.domain.exceptions import (
     InvalidSeatCountException,
@@ -24,14 +28,35 @@ from app.domain.exceptions import (
     DuplicateReservationException
 )
 
+
 class RideStatus(Enum):
-    """Enum reprezentujący status przejazdu."""
+    """Status przejazdu.
+
+    Attributes:
+        PLANNED: Przejazd zaplanowany i aktywny.
+        CANCELLED: Przejazd anulowany przez kierowcę.
+        FINISHED: Przejazd zakończony.
+
+    """
+
     PLANNED = "planned"
     CANCELLED = "cancelled"
     FINISHED = "finished"
 
+
 class NotificationType(Enum):
-    """Enum reprezentujący typ powiadomienia w systemie."""
+    """Typ zdarzenia, którego dotyczy powiadomienie.
+
+    Attributes:
+        NEW_RESERVATION: Nowa rezerwacja złożona przez pasażera.
+        RESERVATION_ACCEPTED: Rezerwacja zaakceptowana przez kierowcę.
+        RESERVATION_REJECTED: Rezerwacja odrzucona przez kierowcę.
+        PASSENGER_RESIGNED: Pasażer zrezygnował z udziału w przejeździe.
+        RIDE_EDITED: Kierowca zmienił dane przejazdu.
+        RIDE_CANCELLED: Kierowca anulował przejazd.
+
+    """
+
     NEW_RESERVATION = "new_reservation"
     RESERVATION_ACCEPTED = "reservation_accepted"
     RESERVATION_REJECTED = "reservation_rejected"
@@ -42,7 +67,15 @@ class NotificationType(Enum):
 
 @dataclass(frozen=True)
 class Notification:
-    """Klasa reprezentująca powiadomienie w systemie. Zawiera informacje o typie powiadomienia, jego treści oraz czasie utworzenia."""
+    """Niezmienne powiadomienie o zdarzeniu dotyczącym przejazdu.
+
+    Attributes:
+        type: Typ zdarzenia.
+        content: Czytelna treść powiadomienia.
+        timestamp: Moment utworzenia powiadomienia (domyślnie teraz).
+
+    """
+
     type: NotificationType
     content: str
     timestamp: datetime = field(default_factory=datetime.now)
@@ -60,7 +93,20 @@ class RideMatch:
 
 @dataclass
 class Driver(Observer):
-    """Klasa reprezentująca kierowcę w systemie. Zawiera informacje o kierowcy, jego danych kontaktowych oraz sposobie powiadamiania."""
+    """Kierowca oferujący przejazd.
+
+    Pełni rolę obserwatora w przejeździe — otrzymuje powiadomienia
+    o nowych rezerwacjach i innych zdarzeniach.
+
+    Attributes:
+        id: Unikalny identyfikator kierowcy.
+        name: Imię i nazwisko.
+        email: Adres e-mail.
+        pickup_location: Domyślne miejsce odbioru pasażerów.
+        notification_sender: Kanał wysyłania powiadomień.
+
+    """
+
     id: int
     name: str
     email: str
@@ -82,9 +128,22 @@ class Driver(Observer):
     def __eq__(self, other: Any) -> bool:
         return isinstance(other, Driver) and self.id == other.id
 
+
 @dataclass
 class Passenger(Observer):
-    """Klasa reprezentująca pasażera w systemie. Zawiera informacje o pasażerze, jego danych kontaktowych oraz sposobie powiadamiania."""
+    """Pasażer korzystający z przejazdu.
+
+    Pełni rolę obserwatora w przejeździe po zaakceptowaniu rezerwacji.
+
+    Attributes:
+        id: Unikalny identyfikator pasażera.
+        name: Imię i nazwisko.
+        email: Adres e-mail.
+        pickup_location: Miejsce odbioru pasażera.
+        notification_sender: Kanał wysyłania powiadomień.
+
+    """
+
     id: int
     name: str
     email: str
@@ -106,8 +165,15 @@ class Passenger(Observer):
     def __eq__(self, other: Any) -> bool:
         return isinstance(other, Passenger) and self.id == other.id
 
+
 class RouteUpdater(Observer):
-    """Klasa odpowiedzialna za aktualizację tras przejazdów w odpowiedzi na zmiany w stanie systemu."""
+    """Obserwator przeliczający trasę przy zdarzeniach ją zmieniających.
+
+    Nasłuchuje powiadomień typu ``RESERVATION_ACCEPTED``,
+    ``PASSENGER_RESIGNED`` i ``RIDE_EDITED``. Dla tych zdarzeń wywołuje
+    :class:`RoutePlanner` i zapisuje wynik do ``ride.route_schedule``.
+    """
+
     TYPES_REQUIRING_RECALCULATION = {
         NotificationType.RESERVATION_ACCEPTED,
         NotificationType.PASSENGER_RESIGNED,
@@ -115,47 +181,72 @@ class RouteUpdater(Observer):
     }
 
     def __init__(self, route_planner: RoutePlanner) -> None:
-        """Inicjalizuje obiekt RouteUpdater z planistą tras, który będzie używany do obliczania tras przejazdów.
-        
+        """Inicjalizuje obserwatora z podanym planerem tras.
+
         Args:
-            route_planner: Obiekt implementujący interfejs RoutePlanner, który będzie używany do obliczania tras przejazdów.
+            route_planner: Obiekt realizujący obliczanie trasy.
+
         """
         self.route_planner = route_planner
 
     def update(self, ride: Ride, notification: Notification) -> None:
-        """Metoda wywoływana, gdy obserwowany obiekt (przejazd) zmienia swój stan. Jeśli typ powiadomienia wymaga przeliczenia trasy, aktualizuje trasę przejazdu.
-        
+        """Przelicza trasę, jeśli typ powiadomienia tego wymaga.
+
         Args:
-            ride: Obiekt przejazdu, którego stan uległ zmianie.
-            notification: Obiekt powiadomienia, które ma zostać wysłane.
+            ride: Przejazd, którego dotyczy powiadomienie.
+            notification: Powiadomienie do sprawdzenia.
+
         """
         if notification.type in self.TYPES_REQUIRING_RECALCULATION:
             result = self.route_planner.calculate_route(ride)
             ride.route_schedule = result
 
+
 class Ride(Subject):
-    """Klasa reprezentująca przejazd w systemie. Zawiera informacje o przejeździe, jego statusie, kierowcy, pasażerach oraz metodach do zarządzania rezerwacjami i powiadomieniami."""
+    """Przejazd oferowany przez kierowcę.
+
+    Klasa reprezentuje pojedynczy przejazd z miejsca startowego do
+    uczelni docelowej. Pełni rolę podmiotu (Subject) w wzorcu Observer —
+    powiadamia kierowcę, pasażerów i obserwatorów technicznych
+    (np. :class:`RouteUpdater`) o zmianach stanu.
+
+    Attributes:
+        id: Unikalny identyfikator przejazdu.
+        start_location: Miejsce startu przejazdu.
+        target_university: Uczelnia docelowa.
+        arrival_time: Planowany czas przyjazdu.
+        no_of_seats: Maksymalna liczba miejsc.
+        status: Aktualny status przejazdu.
+        driver: Kierowca przypisany do przejazdu.
+        route_schedule: Słownik z aktualnym planem trasy.
+        observers: Lista zarejestrowanych obserwatorów.
+        passengers: Lista zaakceptowanych pasażerów.
+        pending_passengers: Lista pasażerów oczekujących na akceptację.
+
+    """
+
     def __init__(
-            self,
-            id: int,
-            start_location: str,
-            target_university: str,
-            arrival_time: datetime,
-            no_of_seats: int,
-            driver: Driver
+        self,
+        id: int,
+        start_location: str,
+        target_university: str,
+        arrival_time: datetime,
+        no_of_seats: int,
+        driver: Driver,
     ) -> None:
-        """Inicjalizuje obiekt Ride z podanymi danymi przejazdu, kierowcą oraz liczbą miejsc.
-        
+        """Tworzy nowy przejazd.
+
         Args:
             id: Unikalny identyfikator przejazdu.
-            start_location: Początkowa lokalizacja przejazdu.
-            target_university: Uniwersytet docelowy.
-            arrival_time: Czas przybycia do uniwersytetu.
-            no_of_seats: Liczba dostępnych miejsc w przejazdzie.
-            driver: Kierowca, który będzie kierował przejazdem.
+            start_location: Miejsce startu.
+            target_university: Uczelnia docelowa.
+            arrival_time: Planowany czas przyjazdu.
+            no_of_seats: Liczba miejsc (musi być > 0).
+            driver: Kierowca przejazdu (rejestrowany jako obserwator).
 
         Raises:
-            InvalidSeatCountException: Jeśli podana liczba miejsc jest mniejsza lub równa zero.
+            InvalidSeatCountException: Gdy ``no_of_seats`` nie jest dodatnie.
+
         """
         if no_of_seats <= 0:
             raise InvalidSeatCountException("Number of seats must be greater than zero.")
@@ -187,29 +278,36 @@ class Ride(Subject):
         return self.no_of_seats - self.reserved_seats
 
     def add_observer(self, observer: Observer) -> None:
-        """Dodaje obserwatora do listy obserwatorów przejazdu. Obserwator będzie powiadamiany o zmianach w stanie przejazdu.
-        
+        """Rejestruje obserwatora (bez duplikatów).
+
         Args:
-            observer: Obiekt implementujący interfejs Observer, który ma zostać dodany do listy obserwatorów przejazdu.
+            observer: Obserwator do dodania.
+
         """
         if observer not in self.observers:
             self.observers.append(observer)
 
     def remove_observer(self, observer: Observer) -> None:
-        """Usuwa obserwatora z listy obserwatorów przejazdu.
-        
+        """Wyrejestrowuje obserwatora, jeśli był zarejestrowany.
+
         Args:
-            observer: Obiekt implementujący interfejs Observer, który ma zostać usunięty z listy obserwatorów przejazdu.
+            observer: Obserwator do usunięcia.
+
         """
         if observer in self.observers:
             self.observers.remove(observer)
 
-    def notify_observers(self, notification: Notification, excluded: set[Observer] | None = None) -> None:
-        """Powiadamia wszystkich obserwatorów o zmianach w stanie przejazdu, z wyjątkiem tych, którzy zostali wykluczeni.
-        
+    def notify_observers(
+        self,
+        notification: Notification,
+        excluded: set[Observer] | None = None,
+    ) -> None:
+        """Powiadamia wszystkich obserwatorów poza wykluczonymi.
+
         Args:
-            notification: Obiekt powiadomienia, który ma zostać przekazany obserwatorom.
-            excluded: Zbiór obserwatorów, którzy mają zostać wykluczeni z powiadomień. Domyślnie None.
+            notification: Powiadomienie do rozesłania.
+            excluded: Zbiór obserwatorów pomijanych przy powiadamianiu.
+
         """
         excluded_set = excluded or set()
         for observer in list(self.observers):
@@ -223,42 +321,60 @@ class Ride(Subject):
 
     def _check_operation_allowed(self) -> None:
         if self.status != RideStatus.PLANNED:
-            raise RideNotModifiableException(f"Działanie niedozwolone, gdy przejazd ma status {self.status.value}.")
+            raise RideNotModifiableException(
+                f"Działanie niedozwolone, gdy przejazd ma status {self.status.value}."
+            )
 
     def submit_reservation(self, passenger: Passenger) -> None:
-        """Składa rezerwację na dołączenie do przejazdu dla pasażera.
-        
+        """Składa rezerwację miejsca w przejeździe.
+
+        Dodaje pasażera do listy oczekujących i wysyła kierowcy
+        powiadomienie typu ``NEW_RESERVATION``. Rezerwacja nie jest
+        jeszcze zaakceptowana — wymaga wywołania :meth:`add_passenger`.
+
         Args:
-            passenger: Pasażer, który składa rezerwację na przejazd.
+            passenger: Pasażer składający rezerwację.
 
         Raises:
-            NoSeatsAvailableException: Jeśli nie ma dostępnych miejsc w przejeździe.
-            DuplicateReservationException: Jeśli pasażer już złożył rezerwację lub jest już członkiem przejazdu.
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym składanie rezerwacji.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            NoSeatsAvailableException: Gdy brak wolnych miejsc.
+            DuplicateReservationException: Gdy pasażer już złożył rezerwację
+                lub jest członkiem przejazdu.
+
         """
         self._check_operation_allowed()
         if self.available_seats <= 0:
             raise NoSeatsAvailableException("Brak dostępnych miejsc w tym przejeździe.")
         if passenger in self.pending_passengers or passenger in self.passengers:
-            raise DuplicateReservationException("Pasażer już złożył rezerwację lub jest już członkiem tego przejazdu.")
+            raise DuplicateReservationException(
+                "Pasażer już złożył rezerwację lub jest już członkiem tego przejazdu."
+                )
 
         self.pending_passengers.append(passenger)
         if self.driver is not None:
             notification = Notification(
                 type=NotificationType.NEW_RESERVATION,
-                content=f"Nowa rezerwacja od {passenger.name} (miejsce odbioru: {passenger.pickup_location})."
+                content=(
+                    f"Nowa rezerwacja od {passenger.name} "
+                    f"(miejsce odbioru: {passenger.pickup_location})."
+                ),
             )
             self.driver.update(self, notification)
 
     def add_passenger(self, passenger: Passenger) -> None:
-        """Dodaje pasażera do przejazdu, akceptując jego rezerwację.
+        """Akceptuje pasażera w przejeździe.
+
+        Dodaje pasażera do listy członków, rejestruje go jako
+        obserwatora i powiadamia go oraz pozostałych obserwatorów
+        (z wyłączeniem kierowcy i samego pasażera) o akceptacji.
 
         Args:
-            passenger: Pasażer, który ma zostać dodany do przejazdu.
+            passenger: Pasażer do zaakceptowania.
 
         Raises:
-            NoSeatsAvailableException: Jeśli nie ma dostępnych miejsc w przejeździe.
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym dodanie pasażera.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            NoSeatsAvailableException: Gdy brak wolnych miejsc.
+
         """
         self._check_operation_allowed()
         effective_reserved_seats = self.reserved_seats
@@ -274,25 +390,36 @@ class Ride(Subject):
 
             accepted_notification = Notification(
                 type=NotificationType.RESERVATION_ACCEPTED,
-                content=f"Twoja rezerwacja na przejazd {self.id} ({self.start_location} -> {self.target_university}) została zaakceptowana."
+                content=(
+                    f"Twoja rezerwacja na przejazd {self.id} "
+                    f"({self.start_location} -> {self.target_university}) "
+                    f"została zaakceptowana."
+                ),
             )
             passenger.update(self, accepted_notification)
 
             accepted_observers_notification = Notification(
                 type=NotificationType.RESERVATION_ACCEPTED,
-                content=f"Rezerwacja pasażera {passenger.name} na przejazd {self.id} ({self.start_location} -> {self.target_university}) została zaakceptowana."
+                content=(
+                    f"Rezerwacja pasażera {passenger.name} na przejazd "
+                    f"{self.id} ({self.start_location} -> "
+                    f"{self.target_university}) została zaakceptowana."
+                ),
             )
-            self.notify_observers(accepted_observers_notification, excluded={self.driver, passenger})
+            self.notify_observers(
+                accepted_observers_notification,
+                excluded={self.driver, passenger},
+            )
 
     def reject_reservation(self, passenger: Passenger) -> None:
-        """Odrzuca rezerwację pasażera na przejazd.
+        """Odrzuca oczekującą rezerwację pasażera.
 
         Args:
-            passenger: Pasażer, którego rezerwacja ma zostać odrzucona.
+            passenger: Pasażer, którego rezerwacja jest odrzucana.
 
         Raises:
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym odrzucenie rezerwacji.
-            ReservationNotFoundException: Jeśli pasażer nie ma oczekującej rezerwacji na przejazd.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            ReservationNotFoundException: Gdy pasażer nie ma oczekującej rezerwacji.
         """
         self._check_operation_allowed()
         if passenger not in self.pending_passengers:
@@ -301,19 +428,27 @@ class Ride(Subject):
         self.pending_passengers.remove(passenger)
         notification = Notification(
             type=NotificationType.RESERVATION_REJECTED,
-            content=f"Twoja rezerwacja na przejazd {self.id} ({self.start_location} -> {self.target_university}) została odrzucona."
+            content=(
+                f"Twoja rezerwacja na przejazd {self.id} "
+                f"({self.start_location} -> {self.target_university}) "
+                f"została odrzucona."
+            ),
         )
         passenger.update(self, notification)
 
     def remove_passenger(self, passenger: Passenger) -> None:
-        """Usuwa pasażera z przejazdu, jeśli jest jego uczestnikiem.
+        """Usuwa pasażera z przejazdu.
+
+        Pasażer zostaje wyrejestrowany z listy obserwatorów, a pozostali
+        obserwatorzy otrzymują powiadomienie ``PASSENGER_RESIGNED``.
 
         Args:
-            passenger: Pasażer, który ma zostać usunięty z przejazdu.
+            passenger: Pasażer do usunięcia.
 
         Raises:
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym usunięcie pasażera.
-            PassengerNotFoundException: Jeśli pasażer nie jest członkiem przejazdu.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            PassengerNotFoundException: Gdy pasażer nie jest członkiem przejazdu.
+
         """
         self._check_operation_allowed()
         if passenger not in self.passengers:
@@ -324,22 +459,30 @@ class Ride(Subject):
 
         notification = Notification(
             type=NotificationType.PASSENGER_RESIGNED,
-            content=f"{passenger.name} zrezygnował z udziału w przejeździe {self.id} ({self.start_location} -> {self.target_university})."
+            content=(
+                f"{passenger.name} zrezygnował z udziału w przejeździe "
+                f"{self.id} ({self.start_location} -> "
+                f"{self.target_university})."
+            ),
         )
         self.notify_observers(notification, excluded={passenger})
 
     def edit_ride(self, driver: Driver, new_data: dict[str, Any]) -> None:
-        """Edytuje istniejący przejazd, aktualizując jego dane na podstawie dostarczonych nowych danych.
+        """Modyfikuje dane przejazdu.
 
         Args:
-            driver: Kierowca, który edytuje przejazd.
-            new_data: Słownik zawierający nowe dane przejazdu do zaktualizowania.
+            driver: Kierowca uprawniony do edycji (musi być właścicielem).
+            new_data: Słownik z nowymi wartościami pól. Rozpoznawane klucze:
+                ``start_location``, ``target_university``, ``arrival_time``,
+                ``no_of_seats``.
 
         Raises:
-            UnauthorizedDriverException: Jeśli kierowca nie jest właścicielem przejazdu.
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym modyfikację.
-            InvalidSeatCountException: Jeśli nowa liczba miejsc jest mniejsza lub równa zero.
-            SeatsBelowReservationCountException: Jeśli nowa liczba miejsc jest mniejsza niż liczba już złożonych rezerwacji.
+            UnauthorizedDriverException: Gdy ``driver`` nie jest kierowcą przejazdu.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            InvalidSeatCountException: Gdy nowa liczba miejsc jest niedodatnia.
+            SeatsBelowReservationCountException: Gdy nowa liczba miejsc jest
+                mniejsza niż liczba zajętych i oczekujących miejsc.
+
         """
         self._check_driver(driver)
         self._check_operation_allowed()
@@ -362,19 +505,27 @@ class Ride(Subject):
 
         notification = Notification(
             type=NotificationType.RIDE_EDITED,
-            content=f"Kierowca {driver.name} zmienił szczegóły przejazdu {self.id} ({self.start_location} -> {self.target_university})."
+            content=(
+                f"Kierowca {driver.name} zmienił szczegóły przejazdu "
+                f"{self.id} ({self.start_location} -> "
+                f"{self.target_university})."
+            ),
         )
         self.notify_observers(notification, excluded={driver})
 
     def cancel_ride(self, driver: Driver) -> None:
-        """Anuluje przejazd, zmieniając jego status na CANCELLED i powiadamiając wszystkich obserwatorów o anulowaniu.
+        """Anuluje przejazd.
+
+        Ustawia status na ``CANCELLED`` i powiadamia wszystkich
+        obserwatorów poza kierowcą.
 
         Args:
-            driver: Kierowca, który anuluje przejazd.
+            driver: Kierowca uprawniony do anulowania (musi być właścicielem).
 
         Raises:
-            UnauthorizedDriverException: Jeśli kierowca nie jest właścicielem przejazdu.
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym anulowanie.
+            UnauthorizedDriverException: Gdy ``driver`` nie jest kierowcą przejazdu.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+
         """
         self._check_driver(driver)
         self._check_operation_allowed()
@@ -383,6 +534,9 @@ class Ride(Subject):
 
         notification = Notification(
             type=NotificationType.RIDE_CANCELLED,
-            content=f"Kierowca {driver.name} anulował przejazd {self.id} ({self.start_location} -> {self.target_university})."
+            content=(
+                f"Kierowca {driver.name} anulował przejazd {self.id} "
+                f"({self.start_location} -> {self.target_university})."
+            ),
         )
         self.notify_observers(notification, excluded={driver})

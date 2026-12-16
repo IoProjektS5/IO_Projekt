@@ -1,5 +1,8 @@
-"""Interfejsy dla systemu powiadomień i zarządzania przejazdami w aplikacji. Zawiera definicje abstrakcyjnych klas bazowych (ABC) dla obserwatorów, obiektów obserwowanych, wysyłaczy powiadomień, planistów tras oraz serwisów przejazdów."""
+"""Interfejsy domenowe systemu przejazdów.
 
+Definiują kontrakty dla obserwatorów, podmiotów,
+wysyłania powiadomień, planowania tras oraz operacji na przejazdach.
+"""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -8,114 +11,150 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from app.domain.models import Driver, Passenger, Notification, Ride, RideMatch, RideSearchCriteria
 
+
 class Observer(ABC):
-    """Interfejs obserwatora w systemie powiadomień. Obserwatorzy są powiadamiani o zmianach w stanie obiektu, który obserwują."""
+    """Interfejs obserwatora w wzorcu Observer.
+
+    Obiekty implementujące ten interfejs mogą być rejestrowane w
+    :class:`Subject` i otrzymują powiadomienia o zmianach stanu przejazdu.
+    """
+
     @abstractmethod
     def update(self, ride: Ride, notification: Notification) -> None:
-        """Metoda wywoływana, gdy obserwowany obiekt zmienia swój stan. Obserwator otrzymuje informacje o przejeździe i powiadomieniu.
-        
+        """Odbiera powiadomienie o zdarzeniu dotyczącym przejazdu.
+
         Args:
-            ride: Obiekt przejazdu, którego stan uległ zmianie.
+            ride: Przejazd, którego dotyczy powiadomienie.
             notification: Obiekt powiadomienia zawierający informacje o zmianie stanu przejazdu.
+
         """
         pass
 
+
 class Subject(ABC):
-    """Interfejs obiektu obserwowanego w systemie powiadomień. Obiekt obserwowany może mieć wielu obserwatorów, którzy są powiadamiani o zmianach w jego stanie."""
+    """Interfejs podmiotu w wzorcu Observer.
+
+    Umożliwia rejestrację, wyrejestrowanie i powiadamianie obserwatorów.
+    """
+
     @abstractmethod
     def add_observer(self, observer: Observer) -> None:
-        """Dodaje obserwatora do listy obserwatorów obiektu. Obserwator będzie powiadamiany o zmianach w stanie obiektu.
-        
+        """Rejestruje obserwatora.
+
         Args:
-            observer: Obiekt implementujący interfejs Observer, który ma zostać dodany do listy obserwatorów.
+            observer: Obserwator do dodania.
+
         """
         pass
 
     @abstractmethod
     def remove_observer(self, observer: Observer) -> None:
-        """Usuwa obserwatora z listy obserwatorów obiektu.
-        
+        """Wyrejestrowuje obserwatora.
+
         Args:
-            observer: Obiekt implementujący interfejs Observer, który ma zostać usunięty z listy obserwatorów.
+            observer: Obserwator do usunięcia.
+
         """
         pass
 
     @abstractmethod
-    def notify_observers(self, notification: Notification, excluded: set[Observer] | None = None) -> None:
-        """Powiadamia wszystkich obserwatorów o zmianach w stanie obiektu, z wyjątkiem tych, którzy zostali wykluczeni.
+    def notify_observers(
+        self,
+        notification: Notification,
+        excluded: set[Observer] | None = None,
+    ) -> None:
+        """Powiadamia wszystkich obserwatorów poza wykluczonymi.
 
         Args:
-            notification: Obiekt powiadomienia, który ma zostać przekazany obserwatorom.
-            excluded: Zbiór obserwatorów, którzy mają zostać wykluczeni z powiadomień. Domyślnie None.
+            notification: Powiadomienie do rozesłania.
+            excluded: Zbiór obserwatorów, którzy nie powinni otrzymać
+                powiadomienia (np. nadawca lub podmiot już powiadomiony).
+
         """
         pass
+
 
 class NotificationSender(ABC):
     """Interfejs wysyłacza powiadomień. Implementacje tego interfejsu są odpowiedzialne za wysyłanie powiadomień do odbiorców."""
     @abstractmethod
-    def send_notification(self, recipient: Observer, notification: Notification) -> None:
-        """Wysyła powiadomienie do określonego odbiorcy.
+    def send_notification(
+        self,
+        recipient: Observer,
+        notification: Notification,
+    ) -> None:
+        """Wysyła powiadomienie do wskazanego odbiorcy.
 
         Args:
-            recipient: Obiekt implementujący interfejs Observer, który ma otrzymać powiadomienie.
-            notification: Obiekt powiadomienia, który ma zostać wysłany do odbiorcy.
+            recipient: Odbiorca powiadomienia.
+            notification: Powiadomienie do wysłania.
+
         """
         pass
+
+
 
 class RoutePlanner(ABC):
     """Interfejs planisty tras. Implementacje tego interfejsu są odpowiedzialne za obliczanie tras przejazdów."""
     @abstractmethod
     def calculate_route(self, ride: Ride) -> dict[str, Any]:
-        """Oblicza trasę przejazdu na podstawie informacji o przejeździe.
+        """Oblicza trasę dla podanego przejazdu.
 
         Args:
-            ride: Obiekt przejazdu, dla którego ma zostać obliczona trasa.
+            ride: Przejazd, dla którego należy obliczyć trasę.
 
         Returns:
-            Słownik zawierający informacje o obliczonej trasie, takie jak czas przejazdu, odległość itp.
+            Słownik opisujący trasę (np. identyfikator przejazdu, lista
+            przystanków, czas przejazdu, dystans).
+
         """
         pass
+
+
 
 class RideService(ABC):
     """Interfejs serwisu przejazdów. Implementacje tego interfejsu są odpowiedzialne za zarządzanie przejazdami, rezerwacjami i wyszukiwaniem przejazdów."""
     @abstractmethod
     def add_ride(self, ride: Ride, driver: Driver) -> None:
-        """Dodaje nowy przejazd do systemu.
+        """Dodaje przejazd do systemu.
 
         Args:
-            ride: Obiekt przejazdu, który ma zostać dodany.
-            driver: Kierowca, który dodaje przejazd.
+            ride: Przejazd do dodania.
+            driver: Kierowca uprawniony do dodania przejazdu.
+
         """
         pass
 
     @abstractmethod
     def edit_ride(self, ride: Ride, driver: Driver, new_data: dict[str, Any]) -> None:
-        """Edytuje istniejący przejazd w systemie.
+        """Modyfikuje dane istniejącego przejazdu.
 
         Args:
-            ride: Obiekt przejazdu, który ma zostać edytowany.
-            driver: Kierowca, który edytuje przejazd.
-            new_data: Słownik zawierający nowe dane przejazdu do zaktualizowania.
+            ride: Przejazd do edycji.
+            driver: Kierowca uprawniony do edycji.
+            new_data: Słownik z nowymi wartościami pól przejazdu.
+
         """
         pass
 
     @abstractmethod
     def delete_ride(self, ride: Ride, driver: Driver) -> None:
-        """Usuwa istniejący przejazd z systemu.
+        """Anuluje (usuwa) przejazd z systemu.
 
         Args:
-            ride: Obiekt przejazdu, który ma zostać usunięty.
-            driver: Kierowca, który usuwa przejazd.
+            ride: Przejazd do anulowania.
+            driver: Kierowca uprawniony do anulowania.
+
         """
         pass
 
     @abstractmethod
     def add_passenger(self, ride: Ride, passenger: Passenger) -> None:
-        """Dodaje pasażera do przejazdu.
+        """Akceptuje pasażera w przejeździe.
 
         Args:
-            ride: Obiekt przejazdu, do którego ma zostać dodany pasażer.
-            passenger: Pasażer, który ma zostać dodany do przejazdu.
+            ride: Przejazd, do którego dołączany jest pasażer.
+            passenger: Pasażer do zaakceptowania.
+
         """
         pass
 
@@ -124,28 +163,31 @@ class RideService(ABC):
         """Usuwa pasażera z przejazdu.
 
         Args:
-            ride: Obiekt przejazdu, z którego ma zostać usunięty pasażer.
-            passenger: Pasażer, który ma zostać usunięty z przejazdu.
+            ride: Przejazd, z którego usuwany jest pasażer.
+            passenger: Pasażer do usunięcia.
+
         """
         pass
 
     @abstractmethod
     def submit_reservation(self, ride: Ride, passenger: Passenger) -> None:
-        """Składa rezerwację na dołączenie do przejazdu dla pasażera.
+        """Składa rezerwację miejsca w przejeździe.
 
         Args:
-            ride: Obiekt przejazdu, na który ma zostać złożona rezerwacja.
-            passenger: Pasażer, który składa rezerwację na przejazd.
+            ride: Przejazd, w którym składana jest rezerwacja.
+            passenger: Pasażer składający rezerwację.
+
         """
         pass
 
     @abstractmethod
     def reject_reservation(self, ride: Ride, passenger: Passenger) -> None:
-        """Odrzuca rezerwację pasażera na przejazd.
+        """Odrzuca rezerwację pasażera w przejeździe.
 
         Args:
-            ride: Obiekt przejazdu, dla którego ma zostać odrzucona rezerwacja.
-            passenger: Pasażer, którego rezerwacja ma zostać odrzucona.
+            ride: Przejazd, którego dotyczy rezerwacja.
+            passenger: Pasażer, którego rezerwacja jest odrzucana.
+
         """
         pass
 

@@ -1,47 +1,52 @@
-"""Wyjątki dotyczące domeny aplikacji."""
+"""Wyjątki domenowe systemu przejazdów.
+
+Wszystkie dziedziczą po :class:`DomainException`, co pozwala warstwie
+aplikacyjnej łapać je jednym ``except DomainException``.
+"""
+
 
 class DomainException(Exception):
     """Klasa bazowa dla wszystkich wyjątków dotyczących domeny aplikacji."""
     pass
 
 class InvalidSeatCountException(DomainException):
-    """Wyjątek zgłaszany, gdy podana liczba miejsc w pojeździe jest nieprawidłowa (np. mniejsza niż 1)."""
-    pass
+    """Liczba miejsc jest niedodatnia lub nieprawidłowa."""
+
 
 class SeatsBelowReservationCountException(DomainException):
-    """Wyjątek zgłaszany, gdy liczba miejsc w pojeździe jest mniejsza niż liczba już złożonych rezerwacji."""
-    pass
+    """Nowa liczba miejsc jest mniejsza niż liczba zajętych i oczekujących miejsc."""
+
 
 class UnauthorizedDriverException(DomainException):
-    """Wyjątek zgłaszany, gdy kierowca próbuje wykonać operację na przejeździe, do którego nie ma uprawnień."""
-    pass
+    """Operację próbuje wykonać osoba, która nie jest kierowcą przejazdu."""
+
 
 class RideNotModifiableException(DomainException):
-    """Wyjątek zgłaszany, gdy przejazd nie jest w stanie umożliwiającym modyfikację."""
-    pass
+    """Operacja niedozwolona, gdy przejazd nie ma statusu ``PLANNED``."""
+
 
 class NoSeatsAvailableException(DomainException):
-    """Wyjątek zgłaszany, gdy nie ma już dostępnych miejsc w pojeździe."""
-    pass
+    """Brak wolnych miejsc w przejeździe."""
+
 
 class DuplicateReservationException(DomainException):
-    """Wyjątek zgłaszany, gdy pasażer próbuje złożyć rezerwację na przejazd, do którego już złożył rezerwację."""
-    pass
+    """Pasażer już złożył rezerwację lub jest członkiem przejazdu."""
+
 
 class ReservationNotFoundException(DomainException):
-    """Wyjątek zgłaszany, gdy próbuje się odrzucić rezerwację, która nie istnieje."""
-    pass
+    """Brak oczekującej rezerwacji od wskazanego pasażera."""
+
 
 class PassengerNotFoundException(DomainException):
-    """Wyjątek zgłaszany, gdy próbuje się usunąć pasażera z przejazdu, który nie jest jego uczestnikiem."""
-    pass
+    """Pasażer nie jest członkiem tego przejazdu."""
+
 
 class RideNotFoundException(DomainException):
-    """Wyjątek zgłaszany, gdy próbuje się uzyskać dostęp do przejazdu, który nie istnieje."""
-    pass
+    """Przejazd nie istnieje w systemie."""
+
 
 class RideAlreadyExistsException(DomainException):
-    """Wyjątek zgłaszany, gdy próbuje się dodać przejazd, który już istnieje w systemie."""
+    """Przejazd o podanym identyfikatorze już istnieje w systemie."""
     pass
 
 class InvalidSearchCriteriaException(DomainException):

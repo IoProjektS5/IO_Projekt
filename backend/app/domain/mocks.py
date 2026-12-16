@@ -9,51 +9,90 @@ from typing import Any
 from app.domain.interfaces import NotificationSender, Observer, RoutePlanner
 from app.domain.models import Notification, Ride
 
+
 @dataclass
 class SentNotification:
-    """Reprezentuje wysłane powiadomienie w systemie. Zawiera informacje o odbiorcy powiadomienia oraz samym powiadomieniu."""
+    """Rekord wysłanego powiadomienia w mocku.
+
+    Attributes:
+        recipient: Odbiorca powiadomienia.
+        notification: Wysłane powiadomienie.
+
+    """
+
     recipient: Observer
     notification: Notification
 
+
 class MockNotificationSender(NotificationSender):
-    """Mockowa implementacja interfejsu NotificationSender. Zamiast wysyłać rzeczywiste powiadomienia, zapisuje je w liście sent_notifications, co pozwala na testowanie i weryfikację wysyłanych powiadomień."""
+    """Mock :class:`NotificationSender` zapisujący wysłane powiadomienia.
+
+    Zamiast rzeczywistej wysyłki przechowuje powiadomienia w liście
+    ``sent_notifications``, co pozwala testom weryfikować, kto i co
+    otrzymał.
+
+    Attributes:
+        sent_notifications: Lista wszystkich wysłanych powiadomień.
+
+    """
+
     def __init__(self) -> None:
         """Inicjalizuje instancję MockNotificationSender. Tworzy pustą listę sent_notifications, która będzie przechowywać wysłane powiadomienia."""
         self.sent_notifications: list[SentNotification] = []
 
-    def send_notification(self, recipient: Observer, notification: Notification) -> None:
-        """Symuluje wysyłanie powiadomienia do odbiorcy. Zamiast rzeczywistego wysyłania, zapisuje powiadomienie w liście sent_notifications.
+    def send_notification(
+        self,
+        recipient: Observer,
+        notification: Notification,
+    ) -> None:
+        """Zapisuje powiadomienie w liście wysłanych.
 
         Args:
-            recipient: Obiekt implementujący interfejs Observer, który ma otrzymać powiadomienie.
-            notification: Obiekt powiadomienia, który ma zostać wysłany do odbiorcy.
+            recipient: Odbiorca powiadomienia.
+            notification: Powiadomienie do zapisania.
+
         """
         self.sent_notifications.append(SentNotification(recipient, notification))
 
     def pop_new(self) -> list[SentNotification]:
-        """Zwraca listę wszystkich wysłanych powiadomień i czyści listę sent_notifications.
+        """Zwraca wszystkie zapisane powiadomienia i czyści listę.
 
         Returns:
-            Lista obiektów SentNotification, które zostały wysłane od ostatniego wywołania metody pop_new.
+            Lista powiadomień wysłanych od ostatniego wywołania
+            :meth:`pop_new`.
+
         """
         batch = list(self.sent_notifications)
         self.sent_notifications.clear()
         return batch
 
+
 class MockRoutePlanner(RoutePlanner):
-    """Mockowa implementacja interfejsu RoutePlanner. Zamiast rzeczywistego planowania tras, zapisuje informacje o przejazdach, dla których wywołano metodę calculate_route, w liście recalculation_history."""
+    """Mock :class:`RoutePlanner` generujący deterministyczną trasę.
+
+    Zwraca trasę w formacie słownika i zapisuje każde wywołanie
+    w historii ``recalculation_history``.
+
+    Attributes:
+        recalculation_history: Lista słowników zwróconych przez kolejne
+            wywołania :meth:`calculate_route`.
+
+    """
+
     def __init__(self) -> None:
-        """Inicjalizuje instancję MockRoutePlanner. Tworzy pustą listę recalculation_history, która będzie przechowywać informacje o przejazdach, dla których wywołano metodę calculate_route."""
+        """Inicjalizuje pustą listę wysłanych powiadomień."""
         self.recalculation_history: list[dict[str, Any]] = []
 
     def calculate_route(self, ride: Ride) -> dict[str, Any]:
-        """Symuluje obliczanie trasy przejazdu na podstawie informacji o przejeździe. Zamiast rzeczywistego planowania trasy, zapisuje informacje o przejeździe w liście recalculation_history i zwraca przykładowe dane trasy.
-        
+        """Oblicza trasę na podstawie aktualnych pasażerów przejazdu.
+
         Args:
-            ride: Obiekt przejazdu, dla którego ma zostać obliczona trasa.
+            ride: Przejazd, dla którego obliczana jest trasa.
 
         Returns:
-            Słownik zawierający informacje o obliczonej trasie.
+            Słownik z kluczami: ``ride_id``, ``start``, ``stops``,
+            ``destination``, ``estimated_duration_min``, ``distance_km``.
+
         """
         pickup_stops = [p.pickup_location for p in ride.passengers]
         result = {
@@ -62,7 +101,7 @@ class MockRoutePlanner(RoutePlanner):
             "stops": pickup_stops,
             "destination": ride.target_university,
             "estimated_duration_min": 20 + len(pickup_stops) * 5,
-            "distance_km": round(12.5 + len(pickup_stops) * 2.3, 1)
+            "distance_km": round(12.5 + len(pickup_stops) * 2.3, 1),
         }
         self.recalculation_history.append(result)
         return result

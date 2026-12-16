@@ -1,0 +1,12 @@
+﻿target-version = "py310"
+line-length = 100
+
+[lint]
+select = ["E", "F", "D"]
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.per-file-ignores]
+"app/tests/*" = ["D103"]
+"app/domain/models.py" = ["D105"]

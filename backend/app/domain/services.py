@@ -1,4 +1,4 @@
-"""Serwis zarządzania przejazdami w aplikacji. Zawiera implementację logiki biznesowej dla operacji związanych z przejazdami, takich jak dodawanie, edytowanie, usuwanie przejazdów, składanie i odrzucanie rezerwacji pasażerów oraz wyszukiwanie przejazdów na podstawie określonych kryteriów."""
+"""Implementacja serwisu zarządzania przejazdami."""
 from __future__ import annotations
 
 from typing import Any
@@ -11,13 +11,30 @@ from app.domain.exceptions import (
     InvalidSearchCriteriaException
 )
 
+
 class RideSystem(RideService):
-    """Serwis zarządzania przejazdami w aplikacji. Implementuje logikę biznesową dla operacji związanych z przejazdami."""
+    """Serwis zarządzający przejazdami w systemie.
+
+    Przechowuje listę przejazdów i deleguje operacje do odpowiednich
+    metod :class:`Ride`. Umożliwia rejestrację domyślnych obserwatorów
+    (np. :class:`RouteUpdater`), którzy są automatycznie dodawani do
+    każdego nowo dodanego przejazdu.
+
+    Attributes:
+        rides: Lista przejazdów zarządzanych przez system.
+        default_observers: Obserwatorzy dodawani automatycznie do
+            każdego nowego przejazdu.
+
+    """
+
     def __init__(self, default_observers: list[Observer] | None = None) -> None:
-        """Inicjalizuje instancję serwisu RideSystem.
-        
+        """Tworzy nowy serwis przejazdów.
+
         Args:
-            default_observers: Lista domyślnych obserwatorów, którzy będą powiadamiani o zmianach w przejazdach. Jeśli nie zostanie podana, lista obserwatorów będzie pusta.
+            default_observers: Opcjonalna lista obserwatorów, którzy mają
+                być automatycznie rejestrowani w każdym dodawanym
+                przejeździe.
+
         """
         self.rides: list[Ride] = []
         self.default_observers = default_observers or []
@@ -42,15 +59,18 @@ class RideSystem(RideService):
         return ride
 
     def add_ride(self, ride: Ride, driver: Driver) -> None:
-        """Dodaje nowy przejazd do systemu.
-        
+        """Dodaje przejazd do systemu.
+
+        Rejestruje domyślnych obserwatorów w przejeździe.
+
         Args:
-            ride: Obiekt przejazdu, który ma zostać dodany.
-            driver: Kierowca, który będzie kierował przejazdem.
-        
+            ride: Przejazd do dodania.
+            driver: Kierowca uprawniony do dodania (musi być właścicielem).
+
         Raises:
-            RideAlreadyExistsException: Jeśli przejazd już istnieje w systemie.
-            UnauthorizedDriverException: Jeśli kierowca nie jest uprawniony do dodania przejazdu.
+            RideAlreadyExistsException: Gdy przejazd już istnieje w systemie.
+            UnauthorizedDriverException: Gdy ``driver`` nie jest kierowcą przejazdu.
+
         """
         if ride in self.rides:
             raise RideAlreadyExistsException("Ride already exists")
@@ -62,80 +82,85 @@ class RideSystem(RideService):
         self.rides.append(ride)
 
     def edit_ride(self, ride: Ride, driver: Driver, new_data: dict[str, Any]) -> None:
-        """Edytuje istniejący przejazd w systemie.
-        
+        """Modyfikuje dane przejazdu w systemie.
+
         Args:
-            ride: Obiekt przejazdu, który ma zostać edytowany.
-            driver: Kierowca, który ma edytować przejazd.
-            new_data: Słownik z nowymi danymi przejazdu.
+            ride: Przejazd do edycji.
+            driver: Kierowca uprawniony do edycji.
+            new_data: Słownik z nowymi wartościami pól.
 
         Raises:
-            InvalidSeatCountException: Jeśli podana liczba miejsc w pojeździe jest nieprawidłowa (np. mniejsza niż 1).
-            RideNotFoundException: Jeśli przejazd nie został znaleziony.
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym edycję.
-            SeatsBelowReservationCountException: Jeśli liczba miejsc w pojeździe jest mniejsza niż liczba już złożonych rezerwacji.
-            UnauthorizedDriverException: Jeśli kierowca nie jest uprawniony do edycji przejazdu.
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            UnauthorizedDriverException: Gdy ``driver`` nie jest kierowcą przejazdu.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            InvalidSeatCountException: Gdy nowa liczba miejsc jest niedodatnia.
+            SeatsBelowReservationCountException: Gdy nowa liczba miejsc jest
+                mniejsza niż liczba zajętych i oczekujących miejsc.
         """
         target = self._get_ride(ride)
         target.edit_ride(driver, new_data)
 
     def delete_ride(self, ride: Ride, driver: Driver) -> None:
-        """Anuluje istniejący przejazd w systemie poprzez zmianę jego statusu na "CANCELLED".
+        """Anuluje (usuwa) przejazd z systemu.
 
         Args:
-            ride: Obiekt przejazdu, który ma zostać usunięty.
-            driver: Kierowca, który ma usunąć przejazd.
+            ride: Przejazd do anulowania.
+            driver: Kierowca uprawniony do anulowania.
 
         Raises:
-            RideNotFoundException: Jeśli przejazd nie został znaleziony.
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym usunięcie.
-            UnauthorizedDriverException: Jeśli kierowca nie jest uprawniony do usunięcia przejazdu.
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            UnauthorizedDriverException: Gdy ``driver`` nie jest kierowcą przejazdu.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+
         """
         target = self._get_ride(ride)
         target.cancel_ride(driver)
 
     def submit_reservation(self, ride: Ride, passenger: Passenger) -> None:
-        """Składa rezerwację na dołączenie do przejazdu dla pasażera.
+        """Składa rezerwację miejsca w przejeździe.
 
         Args:
-            ride: Obiekt przejazdu, na który ma zostać złożona rezerwacja.
-            passenger: Pasażer, który składa rezerwację na przejazd.
+            ride: Przejazd, w którym składana jest rezerwacja.
+            passenger: Pasażer składający rezerwację.
 
         Raises:
-            RideNotFoundException: Jeśli przejazd nie został znaleziony.
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym składanie rezerwacji.
-            NoSeatsAvailableException: Jeśli nie ma dostępnych miejsc w przejeździe.
-            DuplicateReservationException: Jeśli pasażer już złożył rezerwację na ten przejazd.
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            NoSeatsAvailableException: Gdy brak wolnych miejsc.
+            DuplicateReservationException: Gdy pasażer już złożył rezerwację
+                lub jest członkiem przejazdu.
         """
         target = self._get_ride(ride)
         target.submit_reservation(passenger)
 
     def reject_reservation(self, ride: Ride, passenger: Passenger) -> None:
-        """Odrzuca rezerwację pasażera na przejazd.
+        """Odrzuca rezerwację pasażera w przejeździe.
 
         Args:
-            ride: Obiekt przejazdu, dla którego ma zostać odrzucona rezerwacja.
-            passenger: Pasażer, którego rezerwacja ma zostać odrzucona.
+            ride: Przejazd, którego dotyczy rezerwacja.
+            passenger: Pasażer, którego rezerwacja jest odrzucana.
 
         Raises:
-            RideNotFoundException: Jeśli przejazd nie został znaleziony.
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym odrzucenie rezerwacji.
-            ReservationNotFoundException: Jeśli rezerwacja pasażera nie została znaleziona.
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            ReservationNotFoundException: Gdy pasażer nie ma oczekującej rezerwacji.
+
         """
         target = self._get_ride(ride)
         target.reject_reservation(passenger)
 
     def add_passenger(self, ride: Ride, passenger: Passenger) -> None:
-        """Dodaje pasażera do przejazdu.
+        """Akceptuje pasażera w przejeździe.
 
         Args:
-            ride: Obiekt przejazdu, do którego ma zostać dodany pasażer.
-            passenger: Pasażer, który ma zostać dodany do przejazdu.
+            ride: Przejazd, do którego dołączany jest pasażer.
+            passenger: Pasażer do zaakceptowania.
 
         Raises:
-            RideNotFoundException: Jeśli przejazd nie został znaleziony.
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym dodanie pasażera.
-            NoSeatsAvailableException: Jeśli nie ma dostępnych miejsc w przejeździe.
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            NoSeatsAvailableException: Gdy brak wolnych miejsc.
+
         """
         target = self._get_ride(ride)
         target.add_passenger(passenger)
@@ -144,13 +169,14 @@ class RideSystem(RideService):
         """Usuwa pasażera z przejazdu.
 
         Args:
-            ride: Obiekt przejazdu, z którego ma zostać usunięty pasażer.
-            passenger: Pasażer, który ma zostać usunięty z przejazdu.
+            ride: Przejazd, z którego usuwany jest pasażer.
+            passenger: Pasażer do usunięcia.
 
         Raises:
-            RideNotFoundException: Jeśli przejazd nie został znaleziony.
-            RideNotModifiableException: Jeśli przejazd nie jest w stanie umożliwiającym usunięcie pasażera.
-            PassengerNotFoundException: Jeśli pasażer nie został znaleziony w przejeździe.
+            RideNotFoundException: Gdy przejazd nie istnieje w systemie.
+            RideNotModifiableException: Gdy przejazd nie ma statusu ``PLANNED``.
+            PassengerNotFoundException: Gdy pasażer nie jest członkiem przejazdu.
+
         """
         target = self._get_ride(ride)
         target.remove_passenger(passenger)
